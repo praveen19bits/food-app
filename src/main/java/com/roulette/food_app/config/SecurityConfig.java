@@ -1,5 +1,7 @@
 package com.roulette.food_app.config;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.server.Cookie.SameSite;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -42,9 +44,17 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(
-            HttpSecurity http, SecurityContextRepository securityContextRepository) throws Exception {
+            HttpSecurity http,
+            SecurityContextRepository securityContextRepository,
+            @Value("${server.servlet.session.cookie.same-site:Lax}") SameSite cookieSameSite,
+            @Value("${server.servlet.session.cookie.secure:false}") boolean cookieSecure)
+            throws Exception {
+        CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        csrfTokenRepository.setCookieCustomizer(cookie -> cookie
+                .sameSite(cookieSameSite.attributeValue())
+                .secure(cookieSecure));
         http.securityContext(context -> context.securityContextRepository(securityContextRepository))
-                .csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository)
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                         // Signup/login have no pre-existing session to forge a request
                         // against, so there is nothing for CSRF to protect there; every
@@ -52,17 +62,14 @@ public class SecurityConfig {
                         .ignoringRequestMatchers("/api/auth/signup", "/api/auth/login"))
                 .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
-                        // The SPA shell and its static assets are not secret; the API
-                        // calls they make are what need a valid session, not the page
-                        // itself. This also lets a direct/refreshed visit to a
-                        // client-side route (e.g. "/home") still receive index.html so
-                        // React Router can decide what to render.
                         .requestMatchers("/api/auth/signup", "/api/auth/login", "/api/auth/me", "/actuator/health")
                         .permitAll()
                         .requestMatchers("/api/**", "/actuator/**")
                         .authenticated()
+                        // This is a pure API backend (the frontend is a separate,
+                        // independently deployed app); there is nothing else to serve.
                         .anyRequest()
-                        .permitAll())
+                        .denyAll())
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)

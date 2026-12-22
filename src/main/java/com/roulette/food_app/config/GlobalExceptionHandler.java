@@ -1,28 +1,20 @@
 package com.roulette.food_app.config;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
-import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.util.FileCopyUtils;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
-import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.roulette.food_app.exception.EmailAlreadyExistsException;
 import com.roulette.food_app.exception.ResourceNotFoundException;
@@ -37,28 +29,6 @@ import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
-
-    @Override
-    public ResponseEntity<Object> handleNoResourceFoundException(
-            NoResourceFoundException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        String path = ((ServletWebRequest) request).getRequest().getRequestURI();
-        if (path.startsWith("/api/") || path.startsWith("/actuator/")) {
-            return super.handleNoResourceFoundException(ex, headers, status, request);
-        }
-        // Not an API path: serve the SPA shell so React Router can decide what
-        // to render for this client-side route, e.g. a deep link or a page
-        // reload on "/home".
-        return ResponseEntity.ok().contentType(MediaType.TEXT_HTML).body(readIndexHtml());
-    }
-
-    private String readIndexHtml() {
-        try {
-            byte[] bytes = FileCopyUtils.copyToByteArray(new ClassPathResource("static/index.html").getInputStream());
-            return new String(bytes, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
 
     @Override
     public ResponseEntity<Object> handleMethodArgumentNotValid(

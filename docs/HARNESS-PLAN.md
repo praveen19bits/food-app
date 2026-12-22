@@ -6,7 +6,7 @@
 
 Inventory of state at the time this document was written:
 - No `CLAUDE.md` anywhere in the repo.
-- `pom.xml` has `spring-boot-starter-test`, Testcontainers (Postgres), `frontend-maven-plugin`. **No** Checkstyle/PMD/SpotBugs/Spotless, **no** JaCoCo coverage gate.
+- `pom.xml` has `spring-boot-starter-test`, Testcontainers (Postgres). **No** Checkstyle/PMD/SpotBugs/Spotless, **no** JaCoCo coverage gate. (Note: the frontend was later split into its own repo, [food-app-frontend](https://github.com/praveen19bits/food-app-frontend); `frontend-maven-plugin` no longer applies here.)
 - `src/test/java/.../BaseIT.java` + `TestcontainersConfiguration.java` exist — integration-test scaffolding is already there, just a few test classes so far (`AuthControllerTests`, `SpaFallbackTests`, `FoodAppApplicationTests`).
 - `docs/PRD.md` and `docs/requirements.md` already exist and are maintained by the skill chain.
 - `.mcp.json` wires in the Playwright MCP server (frontend e2e), already available.

@@ -2,13 +2,6 @@ package com.roulette.food_app.config;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.Arrays;
-import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,14 +17,12 @@ import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 /**
- * Prints a friendly banner at startup showing the URLs where the
- * application (and, if present, the Vite dev server) can be reached.
+ * Prints a friendly banner at startup showing the URLs where the application can be reached.
  */
 @Component
 public class StartupInfoListener implements ApplicationListener<ApplicationReadyEvent> {
 
     private static final Logger log = LoggerFactory.getLogger(StartupInfoListener.class);
-    private static final Pattern PORT_PATTERN = Pattern.compile("port:\\s*(\\d+)");
 
     private String resolvePort(ApplicationContext context, Environment env) {
         if (context instanceof WebServerApplicationContext webServerContext) {
@@ -66,8 +57,6 @@ public class StartupInfoListener implements ApplicationListener<ApplicationReady
                 ? String.join(", ", env.getDefaultProfiles())
                 : String.join(", ", env.getActiveProfiles());
 
-        String viteHint = viteDevServerHint(env);
-
         String banner = AnsiOutput.toString(
                 "\n",
                 AnsiColor.GREEN, "----------------------------------------------------------\n",
@@ -82,59 +71,9 @@ public class StartupInfoListener implements ApplicationListener<ApplicationReady
                 AnsiColor.GREEN, "  Actuator:    ", AnsiColor.DEFAULT,
                 protocol, "://localhost:", serverPort, "/actuator\n",
                 AnsiColor.GREEN, "  Profile(s):  ", AnsiColor.DEFAULT, profiles, "\n",
-                viteHint,
                 AnsiColor.GREEN, "----------------------------------------------------------",
                 AnsiColor.DEFAULT);
 
         log.info(banner);
-    }
-
-    /** If a {@code frontend/} folder exists next to the process, hint at the Vite dev URL. */
-    private String viteDevServerHint(Environment env) {
-        Path frontend = Paths.get(System.getProperty("user.dir"), "frontend");
-        if (!Files.isDirectory(frontend)) {
-            return "";
-        }
-        int vitePort = parsePort(env.getProperty("VITE_PORT"))
-                .or(() -> readVitePort(frontend))
-                .orElse(5173);
-        return AnsiOutput.toString(
-                AnsiColor.GREEN, "  Front-end:   ", AnsiColor.DEFAULT,
-                "http://localhost:", String.valueOf(vitePort),
-                "  ", AnsiStyle.FAINT, "(run 'npm run dev' in frontend/ for hot-reload)",
-                AnsiStyle.NORMAL, "\n");
-    }
-
-    private Optional<Integer> readVitePort(Path frontendDir) {
-        try {
-            Path cfg = frontendDir.resolve("vite.config.js");
-            if (!Files.isRegularFile(cfg)) {
-                cfg = frontendDir.resolve("vite.config.ts");
-            }
-            if (!Files.isRegularFile(cfg)) {
-                return Optional.empty();
-            }
-            String body = Files.readString(cfg);
-            return Arrays.stream(body.split("\n"))
-                    .map(String::trim)
-                    .filter(line -> line.startsWith("port:"))
-                    .findFirst()
-                    .map(PORT_PATTERN::matcher)
-                    .filter(Matcher::find)
-                    .map(matcher -> Integer.parseInt(matcher.group(1)));
-        } catch (Exception e) {
-            return Optional.empty();
-        }
-    }
-
-    private Optional<Integer> parsePort(String value) {
-        if (value == null || value.isBlank()) {
-            return Optional.empty();
-        }
-        try {
-            return Optional.of(Integer.parseInt(value));
-        } catch (NumberFormatException e) {
-            return Optional.empty();
-        }
     }
 }
