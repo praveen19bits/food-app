@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lunch Roulette — Photos</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          maroon: {
+            50: '#fcf4f6', 100: '#f6e2e8', 200: '#eabfcb', 300: '#d994a7',
+            400: '#c16281', 500: '#a83a60', 600: '#8e2a4d', 700: '#7d1c3d',
+            800: '#641530', 900: '#4a0e23'
+          }
+        },
+        fontFamily: { display: ['Fraunces', 'serif'], sans: ['Inter', 'sans-serif'] }
+      }
+    }
+  };
+</script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="min-h-screen bg-[#fbf6f4] text-stone-900">
+
+<header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-stone-200">
+  <div class="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between">
+    <a href="groups.html" class="flex items-center gap-2 shrink-0">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7d1c3d" stroke-width="1.6"><path d="M7 2v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V2M9 12v10M18 2c-1.5 1.8-2 4-2 7 0 2 .8 3 2 3s2-1 2-3c0-3-.5-5.2-2-7Zm0 10v10"/></svg>
+      <span class="font-display text-lg text-maroon-900 hidden sm:inline">Lunch Roulette</span>
+    </a>
+    <nav class="flex items-center gap-1 text-sm font-medium overflow-x-auto">
+      <a data-nav="groups.html" href="groups.html" class="px-3 py-1.5 rounded-full text-stone-600 hover:bg-stone-100 whitespace-nowrap">My groups</a>
+      <a data-nav="vote.html" href="vote.html" class="px-3 py-1.5 rounded-full text-stone-600 hover:bg-stone-100 whitespace-nowrap">Vote</a>
+      <a data-nav="manage.html" href="manage.html" class="px-3 py-1.5 rounded-full text-stone-600 hover:bg-stone-100 whitespace-nowrap">Manage</a>
+      <a data-nav="photos.html" href="photos.html" class="px-3 py-1.5 rounded-full text-stone-600 hover:bg-stone-100 whitespace-nowrap">Photos</a>
+    </nav>
+    <div class="w-8 h-8 rounded-full bg-maroon-700 text-white text-xs font-semibold flex items-center justify-center shrink-0">BK</div>
+  </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-5 py-8 sm:py-10">
+
+  <div class="flex items-end justify-between flex-wrap gap-4 mb-6">
+    <div>
+      <p class="text-xs font-semibold text-maroon-700 uppercase tracking-wide">Team 42 · Today's round</p>
+      <h1 class="font-display text-3xl text-maroon-900 mt-0.5">Lunch photos</h1>
+    </div>
+    <label class="text-sm font-semibold text-white bg-maroon-700 hover:bg-maroon-800 px-4 py-2 rounded-lg cursor-pointer transition-colors">
+      + Add photo
+      <input id="photo-input" type="file" accept="image/jpeg,image/png" class="hidden">
+    </label>
+  </div>
+
+  <div id="upload-progress" class="hidden bg-white rounded-xl card-shadow p-4 mb-6 flex items-center gap-3">
+    <div class="flex-1 h-2 bg-stone-100 rounded-full overflow-hidden">
+      <div id="upload-bar" class="h-full bg-maroon-600 rounded-full" style="width:0%"></div>
+    </div>
+    <span class="text-xs text-stone-500 shrink-0">Uploading…</span>
+  </div>
+
+  <div id="too-large" class="hidden bg-red-50 text-red-700 text-sm rounded-xl p-4 mb-6">
+    Photo is too large (max 10 MB).
+  </div>
+
+  <div id="photo-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+
+  <section class="mt-10">
+    <h3 class="text-sm font-semibold text-stone-500 uppercase tracking-wide mb-3">Older rounds</h3>
+    <div class="bg-white rounded-2xl card-shadow p-5 flex items-center justify-between">
+      <p class="text-sm text-stone-500">Team 42 — three months ago</p>
+      <span class="text-xs font-medium text-stone-400">Photos no longer available</span>
+    </div>
+  </section>
+
+</main>
+
+<!-- Lightbox -->
+<div id="lightbox" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" onclick="closeLightbox(event)">
+  <img id="lightbox-img" src="" alt="" class="max-h-[85vh] max-w-full rounded-xl card-shadow">
+</div>
+
+<script src="js/app.js"></script>
+<script>
+  const photos = [
+    { img: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=600&q=75', who: 'Ben' },
+    { img: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?auto=format&fit=crop&w=600&q=75', who: 'Priya' },
+    { img: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=600&q=75', who: 'Sam' },
+    { img: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=600&q=75', who: 'Priya' }
+  ];
+
+  function renderPhotos() {
+    document.getElementById('photo-grid').innerHTML = photos.map(p => `
+      <button onclick="openLightbox('${p.img}')" class="group relative aspect-square rounded-xl overflow-hidden card-shadow">
+        <img src="${p.img}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" alt="Lunch photo by ${p.who}">
+        <span class="absolute bottom-1.5 left-1.5 text-[10px] font-semibold text-white bg-black/50 px-2 py-0.5 rounded-full">${p.who}</span>
+      </button>`).join('');
+  }
+  renderPhotos();
+
+  function openLightbox(src) {
+    document.getElementById('lightbox-img').src = src;
+    document.getElementById('lightbox').classList.remove('hidden');
+  }
+  function closeLightbox(e) {
+    if (e.target.id === 'lightbox') document.getElementById('lightbox').classList.add('hidden');
+  }
+
+  document.getElementById('photo-input').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    document.getElementById('too-large').classList.add('hidden');
+
+    if (file.size > 10 * 1024 * 1024) {
+      document.getElementById('too-large').classList.remove('hidden');
+      e.target.value = '';
+      return;
+    }
+
+    const bar = document.getElementById('upload-bar');
+    const wrap = document.getElementById('upload-progress');
+    wrap.classList.remove('hidden');
+    bar.style.width = '0%';
+    let pct = 0;
+    const timer = setInterval(() => {
+      pct += 20;
+      bar.style.width = Math.min(pct, 100) + '%';
+      if (pct >= 100) {
+        clearInterval(timer);
+        setTimeout(() => {
+          wrap.classList.add('hidden');
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            photos.unshift({ img: ev.target.result, who: 'You' });
+            renderPhotos();
+            LR.toast('Photo added to the feed');
+          };
+          reader.readAsDataURL(file);
+        }, 250);
+      }
+    }, 150);
+    e.target.value = '';
+  });
+</script>
+</body>
+</html>
