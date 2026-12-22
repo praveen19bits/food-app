@@ -62,7 +62,7 @@ public class SecurityConfig {
                         .ignoringRequestMatchers("/api/auth/signup", "/api/auth/login"))
                 .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/signup", "/api/auth/login", "/api/auth/me", "/actuator/health")
+                        .requestMatchers("/api/auth/signup", "/api/auth/login", "/api/auth/me", "/actuator/health/**")
                         .permitAll()
                         .requestMatchers("/api/**", "/actuator/**")
                         .authenticated()
