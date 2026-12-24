@@ -10,4 +10,10 @@ public record LoginRequest(
                 @Size(max = 191, message = "Email must be at most 191 characters")
                 String email,
         @NotBlank(message = "Password is required") String password) {
+
+    /** Masks the password: request bodies are logged with toString() at DEBUG level. */
+    @Override
+    public String toString() {
+        return "LoginRequest[email=" + email + ", password=***]";
+    }
 }
