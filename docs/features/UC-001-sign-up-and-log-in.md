@@ -17,7 +17,7 @@ This repository provides the JSON API. The login and sign-up page is in the sepa
 | `POST /api/auth/login` | Anyone | `200` and a session | `400` invalid input, `401` wrong email or password |
 | `GET /api/auth/me` | Anyone, but only useful with a session | `200` | `401` not logged in (empty body), `404` the account no longer exists |
 
-The examples need the app running on port 8080. Docker must be running too, because `./mvnw spring-boot:run` starts PostgreSQL from [compose.yaml](../../compose.yaml). They use a POSIX shell such as Git Bash, and `cookies.txt` plays the part of the browser's cookie store.
+The examples need the app running on port 8080. Docker must be running too, because `sh mvnw spring-boot:run` starts PostgreSQL from [compose.yaml](../../compose.yaml). They use a POSIX shell such as Git Bash, and `cookies.txt` plays the part of the browser's cookie store.
 
 ### Sign up
 
@@ -251,7 +251,7 @@ The security behaviour has its own tests: `loginReplacesTheCallersExistingSessio
 They are in [AuthControllerTests](../../src/test/java/com/roulette/food_app/controller/AuthControllerTests.java) (the full HTTP API), [AuthServiceTests](../../src/test/java/com/roulette/food_app/service/AuthServiceTests.java), [UserRepositoryTests](../../src/test/java/com/roulette/food_app/repository/UserRepositoryTests.java) and [PasswordExposureTests](../../src/test/java/com/roulette/food_app/service/PasswordExposureTests.java). The controller and repository tests start PostgreSQL in a container, so Docker must be running:
 
 ```bash
-./mvnw test -Dtest='AuthControllerTests,AuthServiceTests,UserRepositoryTests,PasswordExposureTests'
+sh mvnw test -Dtest='AuthControllerTests,AuthServiceTests,UserRepositoryTests,PasswordExposureTests'
 ```
 
 No test covers the `403` for a missing CSRF token, the `404` from `/api/auth/me`, or the CORS rules.
