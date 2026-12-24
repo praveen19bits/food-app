@@ -32,6 +32,13 @@ build/
 ### VS Code ###
 .vscode/
 
+### feature video ###
+docs/videos/**/*.mp4
+docs/videos/**/*.wav
+docs/videos/**/*.mp3
+docs/videos/**/node_modules/
+docs/videos/
+
 ### Env ###
 .env
 .env.*
