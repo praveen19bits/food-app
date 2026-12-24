@@ -33,12 +33,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     public ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        log.warn("Validation error", ex);
+        // ex.getMessage() contains the rejected values, which can include a password,
+        // so it must not reach the logs or the response.
         var errors = ex.getAllErrors().stream()
                 .map(DefaultMessageSourceResolvable::getDefaultMessage)
                 .toList();
+        log.info("Validation error: {}", errors);
 
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, ex.getMessage());
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(BAD_REQUEST, String.join("; ", errors));
         problemDetail.setTitle("Validation Error");
         problemDetail.setProperty("errors", errors);
         problemDetail.setProperty("timestamp", Instant.now());

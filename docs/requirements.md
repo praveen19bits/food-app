@@ -65,11 +65,14 @@ Scope notes:
 
 - **Status:** COMPLETED
 - **Depends On:** None
-- **Description:** A user creates an account with email and password, or logs in with existing credentials, so they can access their groups. (FR-AUTH-01)
+- **Description:** A user creates an account with their name, email and password, or logs in with existing credentials, so they can access their groups. (FR-AUTH-01)
 - **Acceptance Criteria:**
   - Given a new email address and a password, when the user submits sign-up, then an account is created and the user is logged in.
   - Given a registered email and correct password, when the user submits login, then the user is authenticated.
   - Given a registered email and an incorrect password, when the user submits login, then login is rejected with a clear error and no session is created.
+  - Given an already registered email, in any letter case, when the user submits sign-up, then it is rejected with a clear error and no second account is created.
+  - Given a missing name, an invalid email or a password under 8 characters, when the user submits sign-up, then it is rejected with a message identifying the problem and no account is created.
+  - Given an unregistered email, when the user submits login, then it is rejected with the same error as a wrong password.
 
 ### UC-002 — Stay Logged In Across Requests And Servers
 
