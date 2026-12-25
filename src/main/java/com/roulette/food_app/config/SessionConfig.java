@@ -6,6 +6,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.data.redis.serializer.SerializationException;
+import org.springframework.session.config.SessionRepositoryCustomizer;
+import org.springframework.session.data.redis.RedisSessionMapper;
+import org.springframework.session.data.redis.RedisSessionRepository;
 
 /**
  * Customizes the HTTP sessions that Spring Session keeps in Redis, where every server
@@ -44,5 +47,26 @@ public class SessionConfig {
                 }
             }
         };
+    }
+
+    /**
+     * Treats an incomplete session as no session (UC-003).
+     *
+     * <p>Spring Session checks that a session exists and then saves its changes as a separate
+     * step. A logout between the two leaves a session with only the changed fields, which the
+     * default mapper rejects with an exception. For {@code null}, Spring Session deletes the
+     * leftover, and the request continues without a login.
+     */
+    @Bean
+    public SessionRepositoryCustomizer<RedisSessionRepository> ignoreIncompleteSessions() {
+        RedisSessionMapper delegate = new RedisSessionMapper();
+        return repository -> repository.setRedisSessionMapper((sessionId, fields) -> {
+            try {
+                return delegate.apply(sessionId, fields);
+            } catch (IllegalStateException e) {
+                log.debug("Ignoring an incomplete session", e);
+                return null;
+            }
+        });
     }
 }
