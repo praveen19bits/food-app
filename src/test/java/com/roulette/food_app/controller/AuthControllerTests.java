@@ -33,7 +33,7 @@ import com.roulette.food_app.repository.UserRepository;
 @ExtendWith(OutputCaptureExtension.class)
 class AuthControllerTests extends BaseIT {
 
-    private static final String SESSION_COOKIE = "JSESSIONID";
+    private static final String SESSION_COOKIE = "SESSION";
 
     @Autowired
     private UserRepository userRepository;
@@ -64,7 +64,7 @@ class AuthControllerTests extends BaseIT {
         assertThat(created.id()).isNotNull();
 
         // The session established by signup keeps the user authenticated for
-        // subsequent requests, regardless of which server instance handles them.
+        // subsequent requests.
         restTestClient
                 .get()
                 .uri("/api/auth/me")

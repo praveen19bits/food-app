@@ -14,5 +14,21 @@ services:
       retries: 5
     volumes:
       - postgres_data:/var/lib/postgresql
+  # Login sessions only; a cache would need its own instance, because it may evict keys
+  # and sessions must never be evicted. Append-only persistence keeps users logged in
+  # across restarts. Bound to localhost because it has no password.
+  redis-sessions:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:${REDIS_SESSIONS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - redis_sessions_data:/data
 volumes:
+  redis_sessions_data:
   postgres_data:

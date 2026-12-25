@@ -20,7 +20,7 @@ class PasswordExposureTests {
         assertThat(new SignupRequest("Sam", "sam@team42.com", "CorrectHorse1").toString())
                 .contains("sam@team42.com")
                 .doesNotContain("CorrectHorse1");
-        assertThat(new LoginRequest("sam@team42.com", "CorrectHorse1").toString())
+        assertThat(new LoginRequest("sam@team42.com", "CorrectHorse1", true).toString())
                 .contains("sam@team42.com")
                 .doesNotContain("CorrectHorse1");
         assertThat(new SignupCmd("Sam", "sam@team42.com", "CorrectHorse1").toString())
