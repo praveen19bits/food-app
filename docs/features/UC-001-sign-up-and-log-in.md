@@ -88,8 +88,9 @@ Spring Security runs a chain of servlet filters before any controller. These are
 HTTP request
   │
   ├─ SecurityContextHolderFilter   → makes the user stored in the HTTP session available
+  ├─ CorsFilter                    → answers preflight requests and refuses unknown origins
   ├─ CsrfFilter                    → checks the X-XSRF-TOKEN header on POST/PUT/DELETE
-  ├─ CsrfCookieFilter (ours)       → makes sure the XSRF-TOKEN cookie is sent
+  │    └─ CsrfTokenResponseHandler (ours) → sends the token in a cookie and a header
   ├─ AnonymousAuthenticationFilter → marks a request with no user as anonymous
   ├─ ExceptionTranslationFilter    → turns "not logged in" into our 401
   ├─ AuthorizationFilter           → applies the access rules
@@ -103,7 +104,7 @@ DispatcherServlet → AuthController
 - Everything else under `/api/**` and `/actuator/**` needs a logged-in user.
 - Any other path is denied, because this application only serves an API.
 
-Spring Security's own form login, HTTP Basic and logout are turned off. `AuthController` does the login work, so that requests and responses are JSON.
+Spring Security's own form login and HTTP Basic are turned off. `AuthController` does the login work, so that requests and responses are JSON. Spring Security does handle [logging out](UC-003-log-out.md).
 
 ### Logging in
 
@@ -224,7 +225,7 @@ In local development the frontend's dev server forwards `/api` to this applicati
 ## Security
 
 - **Session fixation.** Login and sign-up change the session ID, so an ID planted in someone's browser beforehand is useless afterwards. The CSRF token is replaced at the same moment.
-- **CSRF.** Every state-changing request except sign-up and login must send the `XSRF-TOKEN` cookie's value in an `X-XSRF-TOKEN` header. A logged-in request without it gets `403`.
+- **CSRF.** Every state-changing request except sign-up and login must send the `XSRF-TOKEN` cookie's value in an `X-XSRF-TOKEN` header. A logged-in request without it gets `403`. Responses carry the same value in an `X-XSRF-TOKEN` header, for a frontend on another host, which can't read the cookie. Only origins allowed by `CorsConfig` can read that header.
 - **Password storage.** Only the salted BCrypt hash is stored. It is erased from the principal after login, so it doesn't stay in the session.
 - **Password exposure.** Requests mask the password in `toString()`, and rejected values are kept out of validation responses and logs. `application.properties` also pins one Spring logger to `INFO`, because at `DEBUG` it would print rejected passwords.
 - **Finding registered emails.** Login gives nothing away in its response. `DaoAuthenticationProvider` also checks a dummy hash for unknown emails, so response times stay similar.
@@ -254,23 +255,22 @@ They are in [AuthControllerTests](../../src/test/java/com/roulette/food_app/cont
 sh mvnw test -Dtest='AuthControllerTests,AuthServiceTests,UserRepositoryTests,PasswordExposureTests'
 ```
 
-No test covers the `403` for a missing CSRF token, the `404` from `/api/auth/me`, or the CORS rules.
+The CORS rules are covered by `frontendOnAnotherOriginCanLogOut` and `unknownOriginIsRefused` in [SessionTests](../../src/test/java/com/roulette/food_app/controller/SessionTests.java). No test covers the `404` from `/api/auth/me`.
 
 ## Limitations and future work
 
-- **There is no logout.** UC-003 adds it.
-- **A frontend on a different origin isn't fully supported.** Sign-up, login and `/api/auth/me` work with the settings above, but protected endpoints will hit two problems:
-  - The CORS filter runs after the security filters, so the browser's preflight request to a protected endpoint gets `401`.
-  - The frontend reads `XSRF-TOKEN` from `document.cookie`, which doesn't include a cookie set by another host. It therefore can't send the CSRF header.
+- **A frontend on a different site depends on third-party cookies.** Browsers that block them don't send the session cookie, even with `COOKIE_SAME_SITE=None`. Hosting both under one domain, such as `app.example.com` and `api.example.com`, avoids this.
 - **There is no email verification, password reset or password change.** No use case covers them yet.
 
 ## Related
 
-- [Requirements](../requirements.md): UC-001, UC-002 and UC-003
+- [Requirements](../requirements.md): UC-001
+- [Stay logged in](UC-002-stay-logged-in.md) and [Log out](UC-003-log-out.md)
 - [PRD](../PRD.md): section 6.1, Accounts and sessions
 
 ## History
 
+- 2026-12-25 · UC-003 · logout added, described in its own document; a frontend on a different origin can now call endpoints that need a CSRF token
 - 2026-12-25 · UC-002 · sessions moved to Redis; the session cookie is now `SESSION`; login accepts `keepLoggedIn`
 - 2026-12-24 · UC-001 hardening (PR #4) · session ID and CSRF token replaced at login and sign-up; passwords limited to 72 bytes; passwords kept out of logs and error responses
 - 2026-12-22 · UC-001 · first version of sign-up, login and current user

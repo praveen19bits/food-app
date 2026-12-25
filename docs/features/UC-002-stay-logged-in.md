@@ -78,7 +78,7 @@ In the frontend, `AuthContext` asks `/api/auth/me` when the app loads and when i
 
 | Decision | Alternatives | Why | Trade-off |
 |---|---|---|---|
-| Sessions in Redis | PostgreSQL; sticky sessions; JWT | Every request reads the session, and Redis keeps that load off the main database and expires sessions itself. Sticky sessions lose logins when a server stops. A JWT can't be ended on the server, which logout needs (UC-003) | One more service to run. Without it nobody can log in or stay logged in |
+| Sessions in Redis | PostgreSQL; sticky sessions; JWT | Every request reads the session, and Redis keeps that load off the main database and expires sessions itself. Sticky sessions lose logins when a server stops. A JWT can't be ended on the server, which [logout](UC-003-log-out.md) needs | One more service to run. Without it nobody can log in or stay logged in |
 | An instance only for sessions, with `noeviction` and append-only persistence | Share it with a future cache | A cache may drop entries when memory is full; dropping a session logs someone out | A second instance when a cache is added |
 | A persistent cookie that far outlives the session | A cookie that lasts 14 days | The cookie is only sent at login, so a 14-day one would sign out an active user after 14 days | An expired session's cookie stays in the browser, where it is useless |
 | Ignore session attributes that can't be read | Spring Session's default, which fails the request | Sessions outlive deployments. A changed class would otherwise cause a `500` on every request until the cookie was cleared | Users with such a session log in again |
@@ -127,15 +127,15 @@ The frontend has no automated tests.
 
 ## Limitations and future work
 
-- **There is no logout.** UC-003 adds it; deleting the session from Redis will end it on every server.
 - **When Redis is unavailable**, requests with a session cookie fail with `500` after at most a few seconds, and nobody can log in.
 
 ## Related
 
-- [Requirements](../requirements.md): UC-001, UC-002 and UC-003
-- [Sign up and log in](UC-001-sign-up-and-log-in.md)
+- [Requirements](../requirements.md): UC-002
+- [Sign up and log in](UC-001-sign-up-and-log-in.md) and [Log out](UC-003-log-out.md)
 - [PRD](../PRD.md): section 6.1, Accounts and sessions
 
 ## History
 
+- 2026-12-25 · UC-003 · logout added, described in its own document
 - 2026-12-25 · UC-002 · sessions moved to Redis; 14-day logins; "Keep me logged in"

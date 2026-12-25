@@ -10,7 +10,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.util.StringUtils;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.web.filter.CorsFilter;
 
 @Configuration
 public class CorsConfig {
@@ -19,11 +18,12 @@ public class CorsConfig {
      * The frontend (food-app-frontend) is a separately deployed app, so its origin
      * must be explicitly allowed with credentials for session cookies to work.
      * Locally, running the frontend through the Vite dev server's proxy (the
-     * default) keeps requests same-origin and this filter is never hit; it only
-     * matters when the frontend is opened directly, or in a deployed environment.
+     * default) keeps requests same-origin and these rules don't apply; they only
+     * matter when the frontend is opened directly, or in a deployed environment.
+     * SecurityConfig applies them, ahead of its own checks.
      */
     @Bean
-    public CorsFilter corsFilter(
+    public UrlBasedCorsConfigurationSource corsConfigurationSource(
             @Value("${VITE_PORT:5173}") int vitePort,
             @Value("${app.cors.allowed-origins:}") String allowedOrigins) {
         CorsConfiguration config = new CorsConfiguration();
@@ -31,10 +31,11 @@ public class CorsConfig {
         config.setAllowedOrigins(resolveAllowedOrigins(vitePort, allowedOrigins));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setExposedHeaders(List.of(CsrfTokenResponseHandler.HEADER_NAME));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);
-        return new CorsFilter(source);
+        return source;
     }
 
     private List<String> resolveAllowedOrigins(int vitePort, String allowedOrigins) {

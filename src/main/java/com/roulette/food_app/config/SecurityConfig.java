@@ -6,27 +6,31 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.server.Cookie.SameSite;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
-import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
-import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
-import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
+/**
+ * Secures the API: password hashing, session logins, CSRF protection, access rules and
+ * logout (UC-001, UC-003). Logging in itself is done by {@code AuthController}.
+ */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -60,16 +64,9 @@ public class SecurityConfig {
     @Bean
     public SessionAuthenticationStrategy sessionAuthenticationStrategy(CsrfTokenRepository csrfTokenRepository) {
         CsrfAuthenticationStrategy replaceCsrfToken = new CsrfAuthenticationStrategy(csrfTokenRepository);
-        replaceCsrfToken.setRequestHandler(new CsrfTokenRequestAttributeHandler());
-        // The new token is deferred and CsrfCookieFilter has already run, so resolve it
-        // here to write its cookie; otherwise the response would only delete the old one.
-        SessionAuthenticationStrategy writeCsrfCookie = (authentication, request, response) -> {
-            if (request.getAttribute(CsrfToken.class.getName()) instanceof CsrfToken token) {
-                token.getToken();
-            }
-        };
+        replaceCsrfToken.setRequestHandler(new CsrfTokenResponseHandler());
         return new CompositeSessionAuthenticationStrategy(
-                List.of(new ChangeSessionIdAuthenticationStrategy(), replaceCsrfToken, writeCsrfCookie));
+                List.of(new ChangeSessionIdAuthenticationStrategy(), replaceCsrfToken));
     }
 
     @Bean
@@ -80,6 +77,10 @@ public class SecurityConfig {
         return new ProviderManager(provider);
     }
 
+    /**
+     * Defines which requests need a login, and handles logout. Everything under
+     * {@code /api} requires a login except signing up, logging in and asking who is logged in.
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
@@ -87,13 +88,14 @@ public class SecurityConfig {
             CsrfTokenRepository csrfTokenRepository)
             throws Exception {
         http.securityContext(context -> context.securityContextRepository(securityContextRepository))
+                // Answers preflight requests, which carry no cookies, before the login check.
+                .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository)
-                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                        .csrfTokenRequestHandler(new CsrfTokenResponseHandler())
                         // Signup/login have no pre-existing session to forge a request
                         // against, so there is nothing for CSRF to protect there; every
                         // other mutating endpoint still requires the token.
                         .ignoringRequestMatchers("/api/auth/signup", "/api/auth/login"))
-                .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/signup", "/api/auth/login", "/api/auth/me", "/actuator/health/**")
                         .permitAll()
@@ -105,7 +107,12 @@ public class SecurityConfig {
                         .denyAll())
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
-                .logout(AbstractHttpConfigurer::disable)
+                // UC-003, FR-AUTH-03: POST /api/auth/logout deletes the session from Redis,
+                // which ends it on every server, and Spring Session then removes its cookie.
+                // The CSRF check stays on, so another site can't log a user out. A session
+                // that has already ended gets the same 204: the user is logged out either way.
+                .logout(logout -> logout.logoutUrl("/api/auth/logout")
+                        .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(
                         (request, response, authException) -> response.sendError(401, "Unauthorized")));
         return http.build();

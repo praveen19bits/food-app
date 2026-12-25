@@ -13,7 +13,7 @@ Scope notes:
 | --- | --- | --- |
 | UC-001 | Sign up and log in with email and password | COMPLETED |
 | UC-002 | Stay logged in across requests and servers | COMPLETED |
-| UC-003 | Log out ends the session everywhere | NOT_IMPLEMENTED |
+| UC-003 | Log out ends the session everywhere | COMPLETED |
 | UC-004 | Create a group | NOT_IMPLEMENTED |
 | UC-005 | Join a group via invite link or code | NOT_IMPLEMENTED |
 | UC-006 | View the groups a user belongs to | NOT_IMPLEMENTED |
@@ -86,7 +86,7 @@ Scope notes:
 
 ### UC-003 — Log Out Ends The Session Everywhere
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-001, UC-002
 - **Description:** A user can log out, ending their session on every server, so a logged-out session can never be reused. (FR-AUTH-03)
 - **Acceptance Criteria:**
