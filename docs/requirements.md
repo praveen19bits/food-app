@@ -12,7 +12,7 @@ Scope notes:
 | UseCase ID | Use Case Title | Status |
 | --- | --- | --- |
 | UC-001 | Sign up and log in with email and password | COMPLETED |
-| UC-002 | Stay logged in across requests and servers | NOT_IMPLEMENTED |
+| UC-002 | Stay logged in across requests and servers | COMPLETED |
 | UC-003 | Log out ends the session everywhere | NOT_IMPLEMENTED |
 | UC-004 | Create a group | NOT_IMPLEMENTED |
 | UC-005 | Join a group via invite link or code | NOT_IMPLEMENTED |
@@ -76,12 +76,13 @@ Scope notes:
 
 ### UC-002 — Stay Logged In Across Requests And Servers
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-001
 - **Description:** A logged-in user's session remains valid across requests regardless of which backend server handles them, so the user is never unexpectedly signed out. (FR-AUTH-02)
 - **Acceptance Criteria:**
   - Given a logged-in user, when subsequent requests are handled by a different server instance, then the user remains authenticated.
   - Given a logged-in user (e.g. Ben, as in PRD §5.2 J1), when he returns to the app after a week, while his session is still valid, then he is not asked to log in again.
+  - Given a logged-in user, should remain logged in for certain time. When session is expired, then user must be logged in again
 
 ### UC-003 — Log Out Ends The Session Everywhere
 

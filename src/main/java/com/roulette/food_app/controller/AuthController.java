@@ -1,10 +1,12 @@
 package com.roulette.food_app.controller;
 
+import java.time.Duration;
 import java.util.List;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -15,6 +17,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.session.security.web.authentication.SpringSessionRememberMeServices;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -37,16 +40,22 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
     private final SessionAuthenticationStrategy sessionAuthenticationStrategy;
+    private final Duration keptSessionTimeout;
+    private final Duration browserSessionTimeout;
 
     public AuthController(
             AuthService authService,
             AuthenticationManager authenticationManager,
             SecurityContextRepository securityContextRepository,
-            SessionAuthenticationStrategy sessionAuthenticationStrategy) {
+            SessionAuthenticationStrategy sessionAuthenticationStrategy,
+            @Value("${app.session.kept-timeout}") Duration keptSessionTimeout,
+            @Value("${app.session.browser-timeout}") Duration browserSessionTimeout) {
         this.authService = authService;
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
         this.sessionAuthenticationStrategy = sessionAuthenticationStrategy;
+        this.keptSessionTimeout = keptSessionTimeout;
+        this.browserSessionTimeout = browserSessionTimeout;
     }
 
     @PostMapping("/signup")
@@ -55,7 +64,7 @@ public class AuthController {
         UserResult result = authService.signup(new SignupCmd(request.name(), request.email(), request.password()));
         Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(
                 result.email(), null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
-        establishSession(authentication, httpRequest, httpResponse);
+        establishSession(authentication, true, httpRequest, httpResponse);
         return ResponseEntity.status(HttpStatus.CREATED).body(UserResponse.from(result));
     }
 
@@ -65,7 +74,7 @@ public class AuthController {
         Authentication authRequest =
                 UsernamePasswordAuthenticationToken.unauthenticated(request.email(), request.password());
         Authentication authResult = authenticationManager.authenticate(authRequest);
-        establishSession(authResult, httpRequest, httpResponse);
+        establishSession(authResult, request.keepLoggedIn(), httpRequest, httpResponse);
         UserResult result = ((AppUserPrincipal) authResult.getPrincipal()).toUserResult();
         return ResponseEntity.ok(UserResponse.from(result));
     }
@@ -79,11 +88,31 @@ public class AuthController {
         return ResponseEntity.ok(UserResponse.from(result));
     }
 
-    private void establishSession(Authentication authentication, HttpServletRequest request, HttpServletResponse response) {
+    /**
+     * Logs the user in on a new session ID.
+     *
+     * <p>How long the login lasts is decided by the server-side timeout, which restarts on
+     * every request. A kept session's cookie is deliberately given a far longer life:
+     * it is only sent at login, so one that matched the timeout would sign out an active user.
+     *
+     * @param keepLoggedIn whether the login survives closing the browser
+     */
+    private void establishSession(
+            Authentication authentication,
+            boolean keepLoggedIn,
+            HttpServletRequest request,
+            HttpServletResponse response) {
         sessionAuthenticationStrategy.onAuthentication(authentication, request, response);
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
         securityContextRepository.saveContext(context, request, response);
+
+        Duration timeout = keepLoggedIn ? keptSessionTimeout : browserSessionTimeout;
+        request.getSession().setMaxInactiveInterval(Math.toIntExact(timeout.toSeconds()));
+        if (keepLoggedIn) {
+            // Tells Spring Session's cookie serializer to write a persistent cookie.
+            request.setAttribute(SpringSessionRememberMeServices.REMEMBER_ME_LOGIN_ATTR, true);
+        }
     }
 }
