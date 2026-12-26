@@ -16,11 +16,12 @@ A member records a payment for their lunch (FR-PAY-01). It is simulated: no paym
 
 Both are for members of the round's group and respond `404` to everyone else. For `cookies.txt` and `$TOKEN`, see [Groups and invitations](UC-004-groups-and-invitations.md#how-to-use-it).
 
-The client creates a UUID for each payment and repeats it with every retry:
+The client creates a UUID for each payment, here with Node.js, and repeats it with every retry:
 
 ```bash
+KEY=$(node -p 'crypto.randomUUID()')
 curl -b cookies.txt -H "X-XSRF-TOKEN: $TOKEN" http://localhost:8080/api/rounds/5/payments \
-  -H 'Idempotency-Key: 6f1d0c0e-3b52-4a57-9a0c-2f6d1b7e8a90' \
+  -H "Idempotency-Key: $KEY" \
   -H 'Content-Type: application/json' -d '{"amount":250.00,"currency":"INR"}'
 ```
 
@@ -28,7 +29,7 @@ curl -b cookies.txt -H "X-XSRF-TOKEN: $TOKEN" http://localhost:8080/api/rounds/5
 {"id":3,"amount":250.00,"currency":"INR","paidAt":"2026-12-25T07:55:03.123456Z"}
 ```
 
-The same command again returns the same payment with `200`.
+The same `curl` command again, with the same `$KEY`, returns the same payment with `200`.
 
 ## How it works
 
