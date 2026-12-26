@@ -297,6 +297,7 @@ class SessionTests extends BaseIT {
                         "--server.port=0",
                         "--spring.docker.compose.enabled=false",
                         "--spring.jmx.enabled=false",
+                        "--app.jobs.enabled=false",
                         "--spring.datasource.url=" + database.getJdbcUrl(),
                         "--spring.datasource.username=" + database.getUsername(),
                         "--spring.datasource.password=" + database.getPassword(),

@@ -1,0 +1,161 @@
+# Alerts for operators (UC-046). A problem has to last a moment, so that one failed request wakes
+# nobody, but every alert fires well within the 5 minutes of NFR-11.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: food-app
+    folder: Food app
+    interval: 30s
+    rules:
+      - uid: food-app-errors
+        title: Many requests fail
+        condition: threshold
+        for: 1m
+        # Without requests there is nothing to measure, and nothing wrong.
+        noDataState: OK
+        execErrState: Error
+        labels:
+          service: food-app
+        annotations:
+          summary: More than 5% of requests failed in the last 2 minutes.
+          description: Open the dashboard, find the route with status 5xx, and look up one of its traces.
+          __dashboardUid__: food-app
+          __panelId__: "5"
+        data:
+          - refId: value
+            relativeTimeRange: {from: 900, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: value
+              instant: true
+              expr: >-
+                sum(rate(http_server_requests_milliseconds_count{job="food-app", status=~"5.."}[2m])) / sum(rate(http_server_requests_milliseconds_count{job="food-app"}[2m]))
+          - refId: threshold
+            datasourceUid: __expr__
+            model:
+              refId: threshold
+              type: threshold
+              expression: value
+              conditions:
+                - evaluator: {type: gt, params: [0.05]}
+      - uid: food-app-latency
+        title: Requests are slow
+        condition: threshold
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          service: food-app
+        annotations:
+          summary: The slowest 1% of requests take longer than a second.
+          description: Compare the latency of requests and of database queries, and check whether requests wait for a connection.
+          __dashboardUid__: food-app
+          __panelId__: "2"
+        data:
+          - refId: value
+            relativeTimeRange: {from: 900, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: value
+              instant: true
+              expr: >-
+                histogram_quantile(0.99, sum by (le) (rate(http_server_requests_milliseconds_bucket{job="food-app", uri!~".*photos.*"}[2m])))
+          - refId: threshold
+            datasourceUid: __expr__
+            model:
+              refId: threshold
+              type: threshold
+              expression: value
+              conditions:
+                - evaluator: {type: gt, params: [1000]}
+      - uid: food-app-vote-latency
+        title: Votes are slow
+        condition: threshold
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          service: food-app
+        annotations:
+          summary: The p99 of votes is above its target of 300 ms (NFR-01).
+          description: Members will soon notice. Check the database first.
+          __dashboardUid__: food-app
+          __panelId__: "3"
+        data:
+          - refId: value
+            relativeTimeRange: {from: 900, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: value
+              instant: true
+              expr: >-
+                histogram_quantile(0.99, sum by (le) (rate(http_server_requests_milliseconds_bucket{job="food-app", method="PUT", uri="/api/rounds/{roundId}/vote"}[2m])))
+          - refId: threshold
+            datasourceUid: __expr__
+            model:
+              refId: threshold
+              type: threshold
+              expression: value
+              conditions:
+                - evaluator: {type: gt, params: [300]}
+      - uid: food-app-notifications
+        title: Notifications were given up
+        condition: threshold
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          service: food-app
+        annotations:
+          summary: Some members were not told the result, although it was tried five times (UC-032).
+          description: See last_error of the rows in table notification with status FAILED.
+          __dashboardUid__: food-app
+          __panelId__: "15"
+        data:
+          - refId: value
+            relativeTimeRange: {from: 900, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: value
+              instant: true
+              expr: >-
+                sum(increase(food_app_notifications_total{job="food-app", outcome="failed"}[5m]))
+          - refId: threshold
+            datasourceUid: __expr__
+            model:
+              refId: threshold
+              type: threshold
+              expression: value
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+      # Compared with the median, because a rolling update briefly runs more servers than usual.
+      - uid: food-app-server-down
+        title: A server stopped
+        condition: threshold
+        for: 30s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          service: food-app
+        annotations:
+          summary: Fewer servers send metrics than in the last minutes.
+          description: The other servers go on (UC-044). Check why the server stopped before another one does.
+          __dashboardUid__: food-app
+          __panelId__: "11"
+        data:
+          - refId: value
+            relativeTimeRange: {from: 900, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: value
+              instant: true
+              expr: >-
+                quantile_over_time(0.5, (count(count by (instance) (count_over_time(jvm_threads_live{job="food-app"}[1m]))))[15m:30s]) - (count(count by (instance) (count_over_time(jvm_threads_live{job="food-app"}[1m]))) or vector(0))
+          - refId: threshold
+            datasourceUid: __expr__
+            model:
+              refId: threshold
+              type: threshold
+              expression: value
+              conditions:
+                - evaluator: {type: gt, params: [0.5]}

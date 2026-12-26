@@ -31,7 +31,7 @@ public class CorsConfig {
         config.setAllowedOrigins(resolveAllowedOrigins(vitePort, allowedOrigins));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        config.setExposedHeaders(List.of(CsrfTokenResponseHandler.HEADER_NAME));
+        config.setExposedHeaders(List.of(CsrfTokenResponseHandler.HEADER_NAME, TraceIdFilter.HEADER_NAME));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);

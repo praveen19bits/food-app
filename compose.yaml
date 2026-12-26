@@ -29,6 +29,31 @@ services:
       retries: 5
     volumes:
       - redis_sessions_data:/data
+  # Lunch photos (UC-033), over the S3 protocol. Bound to localhost because its credentials
+  # are the public defaults from application.properties.
+  photo-storage:
+    image: chrislusf/seaweedfs:4.59
+    command: ["server", "-s3", "-dir=/data", "-ip.bind=0.0.0.0", "-volume.max=10"]
+    environment:
+      AWS_ACCESS_KEY_ID: food-app
+      AWS_SECRET_ACCESS_KEY: food-app-secret
+    ports:
+      - "127.0.0.1:${PHOTO_STORAGE_PORT:-8333}:8333"
+    volumes:
+      - photo_storage_data:/data
+  # Metrics, traces and alerts in Grafana at http://localhost:3000 (UC-045 to UC-047).
+  # Starts only with the "observability" profile, because it needs about 1 GB of memory.
+  observability:
+    image: grafana/otel-lgtm:0.44.0
+    profiles: ["observability"]
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+      - "127.0.0.1:${OTLP_PORT:-4318}:4318"
+    volumes:
+      - ./observability/dashboards:/otel-lgtm/food-app:ro
+      - ./observability/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/food-app.yaml:ro
+      - ./observability/alerts.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/food-app.yaml:ro
 volumes:
+  photo_storage_data:
   redis_sessions_data:
   postgres_data:

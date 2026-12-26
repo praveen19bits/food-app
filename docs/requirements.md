@@ -14,50 +14,50 @@ Scope notes:
 | UC-001 | Sign up and log in with email and password | COMPLETED |
 | UC-002 | Stay logged in across requests and servers | COMPLETED |
 | UC-003 | Log out ends the session everywhere | COMPLETED |
-| UC-004 | Create a group | NOT_IMPLEMENTED |
-| UC-005 | Join a group via invite link or code | NOT_IMPLEMENTED |
-| UC-006 | View the groups a user belongs to | NOT_IMPLEMENTED |
-| UC-007 | Scale a single group to 200,000 members without affecting other groups | NOT_IMPLEMENTED |
-| UC-008 | Show round status and time remaining in "My groups" | NOT_IMPLEMENTED |
-| UC-009 | Owner manages the group's restaurant list | NOT_IMPLEMENTED |
-| UC-010 | View restaurant details | NOT_IMPLEMENTED |
-| UC-011 | Degrade gracefully when restaurant details are slow or unavailable | NOT_IMPLEMENTED |
-| UC-012 | Owner opens a round with a closing time | NOT_IMPLEMENTED |
-| UC-013 | Round closes automatically at its closing time | NOT_IMPLEMENTED |
-| UC-014 | Owner closes a round early with confirmation | NOT_IMPLEMENTED |
-| UC-015 | Determine the round winner, with random tie-break | NOT_IMPLEMENTED |
-| UC-016 | Round closing responds immediately regardless of group size | NOT_IMPLEMENTED |
-| UC-017 | View past rounds and their winners | NOT_IMPLEMENTED |
-| UC-018 | A round with no votes ends with "No decision today" | NOT_IMPLEMENTED |
-| UC-019 | Cast a vote for a restaurant in an open round | NOT_IMPLEMENTED |
-| UC-020 | Enforce at most one vote per member per round | NOT_IMPLEMENTED |
-| UC-021 | Change a vote until the round closes | NOT_IMPLEMENTED |
-| UC-022 | Reject votes submitted after the round closes | NOT_IMPLEMENTED |
-| UC-023 | Duplicate or retried vote submissions count once | NOT_IMPLEMENTED |
-| UC-024 | Votes submitted near the closing boundary resolve consistently | NOT_IMPLEMENTED |
-| UC-025 | Member always sees their current vote while the round is open | NOT_IMPLEMENTED |
-| UC-026 | View live vote counts per restaurant | NOT_IMPLEMENTED |
-| UC-027 | Counts shown to other members may lag by up to 5 seconds | NOT_IMPLEMENTED |
-| UC-028 | Member sees their own latest vote immediately | NOT_IMPLEMENTED |
-| UC-029 | Results show counts only, never voter identity | NOT_IMPLEMENTED |
-| UC-030 | Notify every member when a round closes | NOT_IMPLEMENTED |
-| UC-031 | Deliver at most one notification per member per round | NOT_IMPLEMENTED |
-| UC-032 | Set aside permanently failing notifications without blocking others | NOT_IMPLEMENTED |
-| UC-033 | Upload a lunch photo to a round | NOT_IMPLEMENTED |
-| UC-034 | View the photo feed with previews | NOT_IMPLEMENTED |
-| UC-035 | Load photos quickly for geographically distant members | NOT_IMPLEMENTED |
-| UC-036 | Reject photos over the size limit | NOT_IMPLEMENTED |
-| UC-037 | Remove photos after the retention period | NOT_IMPLEMENTED |
-| UC-038 | Pay (simulated) for a lunch order | NOT_IMPLEMENTED |
-| UC-039 | Prevent a retried payment from charging twice | NOT_IMPLEMENTED |
-| UC-040 | Rate-limit a member's vote submissions | NOT_IMPLEMENTED |
-| UC-041 | Viewing pages and results is never rate-limited | NOT_IMPLEMENTED |
-| UC-042 | Show a clear message when a member is rate-limited | NOT_IMPLEMENTED |
-| UC-043 | Isolate rate limiting so one flooding user doesn't slow others | NOT_IMPLEMENTED |
-| UC-044 | Each service exposes health status for routing | NOT_IMPLEMENTED |
-| UC-045 | Operators see latency, traffic, errors and saturation per service | NOT_IMPLEMENTED |
-| UC-046 | Operators are alerted before users notice problems | NOT_IMPLEMENTED |
-| UC-047 | Operators trace one request across services | NOT_IMPLEMENTED |
+| UC-004 | Create a group | COMPLETED |
+| UC-005 | Join a group via invite link or code | COMPLETED |
+| UC-006 | View the groups a user belongs to | COMPLETED |
+| UC-007 | Scale a single group to 200,000 members without affecting other groups | COMPLETED |
+| UC-008 | Show round status and time remaining in "My groups" | COMPLETED |
+| UC-009 | Owner manages the group's restaurant list | COMPLETED |
+| UC-010 | View restaurant details | COMPLETED |
+| UC-011 | Degrade gracefully when restaurant details are slow or unavailable | COMPLETED |
+| UC-012 | Owner opens a round with a closing time | COMPLETED |
+| UC-013 | Round closes automatically at its closing time | COMPLETED |
+| UC-014 | Owner closes a round early with confirmation | COMPLETED |
+| UC-015 | Determine the round winner, with random tie-break | COMPLETED |
+| UC-016 | Round closing responds immediately regardless of group size | COMPLETED |
+| UC-017 | View past rounds and their winners | COMPLETED |
+| UC-018 | A round with no votes ends with "No decision today" | COMPLETED |
+| UC-019 | Cast a vote for a restaurant in an open round | COMPLETED |
+| UC-020 | Enforce at most one vote per member per round | COMPLETED |
+| UC-021 | Change a vote until the round closes | COMPLETED |
+| UC-022 | Reject votes submitted after the round closes | COMPLETED |
+| UC-023 | Duplicate or retried vote submissions count once | COMPLETED |
+| UC-024 | Votes submitted near the closing boundary resolve consistently | COMPLETED |
+| UC-025 | Member always sees their current vote while the round is open | COMPLETED |
+| UC-026 | View live vote counts per restaurant | COMPLETED |
+| UC-027 | Counts shown to other members may lag by up to 5 seconds | COMPLETED |
+| UC-028 | Member sees their own latest vote immediately | COMPLETED |
+| UC-029 | Results show counts only, never voter identity | COMPLETED |
+| UC-030 | Notify every member when a round closes | COMPLETED |
+| UC-031 | Deliver at most one notification per member per round | COMPLETED |
+| UC-032 | Set aside permanently failing notifications without blocking others | COMPLETED |
+| UC-033 | Upload a lunch photo to a round | COMPLETED |
+| UC-034 | View the photo feed with previews | COMPLETED |
+| UC-035 | Load photos quickly for geographically distant members | COMPLETED |
+| UC-036 | Reject photos over the size limit | COMPLETED |
+| UC-037 | Remove photos after the retention period | COMPLETED |
+| UC-038 | Pay (simulated) for a lunch order | COMPLETED |
+| UC-039 | Prevent a retried payment from charging twice | COMPLETED |
+| UC-040 | Rate-limit a member's vote submissions | COMPLETED |
+| UC-041 | Viewing pages and results is never rate-limited | COMPLETED |
+| UC-042 | Show a clear message when a member is rate-limited | COMPLETED |
+| UC-043 | Isolate rate limiting so one flooding user doesn't slow others | COMPLETED |
+| UC-044 | Each service exposes health status for routing | COMPLETED |
+| UC-045 | Operators see latency, traffic, errors and saturation per service | COMPLETED |
+| UC-046 | Operators are alerted before users notice problems | COMPLETED |
+| UC-047 | Operators trace one request across services | COMPLETED |
 
 ## Detailed Use Cases
 
@@ -95,7 +95,7 @@ Scope notes:
 
 ### UC-004 — Create A Group
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-001
 - **Description:** A logged-in user creates a group and becomes its owner, gaining the rights described in BR-01, BR-12 and BR-18. (FR-GRP-01)
 - **Acceptance Criteria:**
@@ -104,7 +104,7 @@ Scope notes:
 
 ### UC-005 — Join A Group Via Invite Link Or Code
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-004
 - **Description:** The owner generates an invite link or code, and anyone who has it can join the group as a member, per BR-13. (FR-GRP-02)
 - **Acceptance Criteria:**
@@ -114,7 +114,7 @@ Scope notes:
 
 ### UC-006 — View The Groups A User Belongs To
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-004, UC-005
 - **Description:** A user can see the full list of groups they are a member or owner of. (FR-GRP-03)
 - **Acceptance Criteria:**
@@ -123,7 +123,7 @@ Scope notes:
 
 ### UC-007 — Scale A Single Group To 200,000 Members Without Affecting Other Groups
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-004, UC-005
 - **Description:** A group such as a food creator's fan group can grow to 200,000 members without degrading the experience of members in other, smaller groups. (FR-GRP-04)
 - **Acceptance Criteria:**
@@ -132,7 +132,7 @@ Scope notes:
 
 ### UC-008 — Show Round Status And Time Remaining In "My Groups"
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-004, UC-012
 - **Description:** For each group a user belongs to, "My groups" shows whether today's round is open and how much time remains before it closes. (FR-GRP-05)
 - **Acceptance Criteria:**
@@ -141,7 +141,7 @@ Scope notes:
 
 ### UC-009 — Owner Manages The Group's Restaurant List
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-004
 - **Description:** The group owner adds, edits and removes restaurants on the group's list; the same list is reused for every round until changed, per BR-12 and BR-18. (FR-RST-01)
 - **Acceptance Criteria:**
@@ -151,7 +151,7 @@ Scope notes:
 
 ### UC-010 — View Restaurant Details
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-009
 - **Description:** Members can view each restaurant's name, cuisine, menu, rating and today's opening hours to help them decide how to vote. (FR-RST-02, BR-17)
 - **Acceptance Criteria:**
@@ -160,7 +160,7 @@ Scope notes:
 
 ### UC-011 — Degrade Gracefully When Restaurant Details Are Slow Or Unavailable
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-010
 - **Description:** If the service providing menus, ratings or opening hours is slow or unavailable, restaurant names and vote buttons still load instantly, and voting still works. (FR-RST-03, NFR-10)
 - **Acceptance Criteria:**
@@ -170,7 +170,7 @@ Scope notes:
 
 ### UC-012 — Owner Opens A Round With A Closing Time
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-004, UC-009
 - **Description:** The group owner opens a round, which uses the group's existing restaurant list and a closing time (default 12:15 in the group's time zone), per BR-01, BR-02 and BR-03. (FR-RND-01)
 - **Acceptance Criteria:**
@@ -181,7 +181,7 @@ Scope notes:
 
 ### UC-013 — Round Closes Automatically At Its Closing Time
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-012
 - **Description:** A round closes on its own, without owner action, at the closing time set when it was opened. (FR-RND-02)
 - **Acceptance Criteria:**
@@ -190,7 +190,7 @@ Scope notes:
 
 ### UC-014 — Owner Closes A Round Early With Confirmation
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-012
 - **Description:** The owner can end a round before its scheduled closing time, after explicitly confirming the action, per BR-04. (FR-RND-02, FR-RND-06)
 - **Acceptance Criteria:**
@@ -201,7 +201,7 @@ Scope notes:
 
 ### UC-015 — Determine The Round Winner, With Random Tie-Break
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-013, UC-014, UC-019
 - **Description:** When a round closes, the restaurant with the most votes is declared the winner; if two or more restaurants are tied for the most votes, one is chosen at random and shown as a roulette spin, per BR-09 (default per Q6). (FR-RND-03)
 - **Acceptance Criteria:**
@@ -211,7 +211,7 @@ Scope notes:
 
 ### UC-016 — Round Closing Responds Immediately Regardless Of Group Size
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-014, UC-030
 - **Description:** Closing a round, whether automatic or owner-triggered, responds to the owner immediately even for a 200,000-member group; member notification happens asynchronously afterward. (FR-RND-04, NFR-08)
 - **Acceptance Criteria:**
@@ -220,7 +220,7 @@ Scope notes:
 
 ### UC-017 — View Past Rounds And Their Winners
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-015
 - **Description:** Members can look back at previous rounds for their group and see which restaurant won each one. (FR-RND-05)
 - **Acceptance Criteria:**
@@ -229,7 +229,7 @@ Scope notes:
 
 ### UC-018 — A Round With No Votes Ends With "No Decision Today"
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-013, UC-014
 - **Description:** If a round closes with zero votes cast, it ends with "No decision today" instead of a winner, per BR-10 (default per Q5). (FR-RND-07)
 - **Acceptance Criteria:**
@@ -238,7 +238,7 @@ Scope notes:
 
 ### UC-019 — Cast A Vote For A Restaurant In An Open Round
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-012
 - **Description:** A member votes for one restaurant in an open round; the vote selects where the group eats, not what anyone eats, per BR-05 and BR-17. (FR-VOT-01)
 - **Acceptance Criteria:**
@@ -247,7 +247,7 @@ Scope notes:
 
 ### UC-020 — Enforce At Most One Vote Per Member Per Round
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-019
 - **Description:** Each member has exactly one effective vote per round, even under concurrent or retried submissions, per BR-05. (FR-VOT-02)
 - **Acceptance Criteria:**
@@ -256,7 +256,7 @@ Scope notes:
 
 ### UC-021 — Change A Vote Until The Round Closes
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-019, UC-020
 - **Description:** A member can change their vote any number of times while the round is open; the new choice replaces the old one, per BR-06. (FR-VOT-03)
 - **Acceptance Criteria:**
@@ -265,7 +265,7 @@ Scope notes:
 
 ### UC-022 — Reject Votes Submitted After The Round Closes
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-013, UC-014, UC-019
 - **Description:** Once a round has closed, no vote or vote change is accepted; the app explains that voting is closed and shows the winner, per BR-07. (FR-VOT-04)
 - **Acceptance Criteria:**
@@ -274,7 +274,7 @@ Scope notes:
 
 ### UC-023 — Duplicate Or Retried Vote Submissions Count Once
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-019, UC-020
 - **Description:** If the same vote is submitted more than once, for example due to a client retry or a double tap on a weak network, it is counted exactly once and the member sees confirmation, per BR-15. (FR-VOT-05)
 - **Acceptance Criteria:**
@@ -283,7 +283,7 @@ Scope notes:
 
 ### UC-024 — Votes Submitted Near The Closing Boundary Resolve Consistently
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-022, UC-023
 - **Description:** A vote accepted just before the round closes, and then retried by the client after the round has closed, still shows as "vote counted" rather than an error, since the original submission already succeeded. (FR-VOT-06)
 - **Acceptance Criteria:**
@@ -292,7 +292,7 @@ Scope notes:
 
 ### UC-025 — Member Always Sees Their Current Vote While The Round Is Open
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-019
 - **Description:** While a round is open, a member can always see which restaurant they currently have selected. (FR-VOT-07)
 - **Acceptance Criteria:**
@@ -301,7 +301,7 @@ Scope notes:
 
 ### UC-026 — View Live Vote Counts Per Restaurant
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-019
 - **Description:** Members see vote counts per restaurant that refresh on their own, about once a second, without manually refreshing the page, per BR-16. (FR-RES-01)
 - **Acceptance Criteria:**
@@ -310,7 +310,7 @@ Scope notes:
 
 ### UC-027 — Counts Shown To Other Members May Lag By Up To 5 Seconds
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-026
 - **Description:** The counts a member sees for other members' votes may be up to 5 seconds stale, which is an acceptable trade-off for scale. (FR-RES-02, NFR-02)
 - **Acceptance Criteria:**
@@ -319,7 +319,7 @@ Scope notes:
 
 ### UC-028 — Member Sees Their Own Latest Vote Immediately
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-019, UC-026
 - **Description:** Regardless of any lag in counts shown for others, a member always sees their own latest vote reflected immediately after casting it, per BR-16. (FR-RES-03)
 - **Acceptance Criteria:**
@@ -328,7 +328,7 @@ Scope notes:
 
 ### UC-029 — Results Show Counts Only, Never Voter Identity
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-026
 - **Description:** Members can see how many votes each restaurant has but never which member voted for which restaurant, per BR-08 (default per Q1). (FR-RES-04)
 - **Acceptance Criteria:**
@@ -337,7 +337,7 @@ Scope notes:
 
 ### UC-030 — Notify Every Member When A Round Closes
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-013, UC-014, UC-015
 - **Description:** When a round closes, each member of the group receives a notification stating the result, per BR-11. (FR-NOT-01)
 - **Acceptance Criteria:**
@@ -347,7 +347,7 @@ Scope notes:
 
 ### UC-031 — Deliver At Most One Notification Per Member Per Round
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-030
 - **Description:** Even if parts of the notification pipeline retry, each member receives exactly one notification for a given round's close, per BR-11. (FR-NOT-02)
 - **Acceptance Criteria:**
@@ -356,7 +356,7 @@ Scope notes:
 
 ### UC-032 — Set Aside Permanently Failing Notifications Without Blocking Others
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-030
 - **Description:** A notification that keeps failing, such as to a device that no longer exists, is set aside for later review and does not delay or block delivery to other members. (FR-NOT-03)
 - **Acceptance Criteria:**
@@ -365,7 +365,7 @@ Scope notes:
 
 ### UC-033 — Upload A Lunch Photo To A Round
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-012
 - **Description:** A member can add a photo of their lunch to a round, up to 10 MB, per BR-14. (FR-PHO-01)
 - **Acceptance Criteria:**
@@ -374,7 +374,7 @@ Scope notes:
 
 ### UC-034 — View The Photo Feed With Previews
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-033
 - **Description:** The photo feed for a round shows small previews of uploaded photos; the full-resolution photo loads only when a member taps a preview. (FR-PHO-02)
 - **Acceptance Criteria:**
@@ -383,7 +383,7 @@ Scope notes:
 
 ### UC-035 — Load Photos Quickly For Geographically Distant Members
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-034
 - **Description:** Photo previews load quickly even for members far from the main servers, per NFR-07. (FR-PHO-03)
 - **Acceptance Criteria:**
@@ -392,7 +392,7 @@ Scope notes:
 
 ### UC-036 — Reject Photos Over The Size Limit
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-033
 - **Description:** A photo larger than 10 MB is rejected with a clear message rather than uploaded. (FR-PHO-04)
 - **Acceptance Criteria:**
@@ -401,7 +401,7 @@ Scope notes:
 
 ### UC-037 — Remove Photos After The Retention Period
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-033
 - **Description:** Photos are kept for 90 days and then removed; rounds older than that show that photos are no longer available, per BR-14 (default per Q4). (FR-PHO-05)
 - **Acceptance Criteria:**
@@ -410,7 +410,7 @@ Scope notes:
 
 ### UC-038 — Pay (Simulated) For A Lunch Order
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-015
 - **Description:** A member can make a simulated payment for a lunch order; no real payment provider is involved, per the PRD's non-goals. (FR-PAY-01)
 - **Acceptance Criteria:**
@@ -419,7 +419,7 @@ Scope notes:
 
 ### UC-039 — Prevent A Retried Payment From Charging Twice
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-038
 - **Description:** If a payment request is retried, for example after a network interruption, the member is never charged more than once for the same order, per NFR-09. (FR-PAY-02)
 - **Acceptance Criteria:**
@@ -428,7 +428,7 @@ Scope notes:
 
 ### UC-040 — Rate-Limit A Member's Vote Submissions
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-019
 - **Description:** Each member can send a short burst of up to 10 votes, after which their vote rate is limited to about 1 per second, per BR-15. (FR-ABU-01)
 - **Acceptance Criteria:**
@@ -437,7 +437,7 @@ Scope notes:
 
 ### UC-041 — Viewing Pages And Results Is Never Rate-Limited
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-026, UC-040
 - **Description:** The vote rate limit applies only to vote submissions; viewing restaurant lists, results or any other page is never throttled. (FR-ABU-02)
 - **Acceptance Criteria:**
@@ -446,7 +446,7 @@ Scope notes:
 
 ### UC-042 — Show A Clear Message When A Member Is Rate-Limited
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-040
 - **Description:** A member who exceeds the vote rate limit receives a clear message telling them to slow down, rather than a generic error. (FR-ABU-03)
 - **Acceptance Criteria:**
@@ -455,7 +455,7 @@ Scope notes:
 
 ### UC-043 — Isolate Rate Limiting So One Flooding User Doesn't Slow Others
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-040
 - **Description:** A member flooding the system with votes does not degrade vote latency or availability for other members. (FR-ABU-04, NFR-10)
 - **Acceptance Criteria:**
@@ -464,7 +464,7 @@ Scope notes:
 
 ### UC-044 — Each Service Exposes Health Status For Routing
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** None
 - **Description:** Every backend service exposes a health status that the system uses to route traffic away from unhealthy instances. (FR-OPS-01, NFR-06)
 - **Acceptance Criteria:**
@@ -473,7 +473,7 @@ Scope notes:
 
 ### UC-045 — Operators See Latency, Traffic, Errors And Saturation Per Service
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-044
 - **Description:** Operators have visibility into the four golden signals (latency, traffic, errors, saturation) for every service in the system. (FR-OPS-02)
 - **Acceptance Criteria:**
@@ -482,7 +482,7 @@ Scope notes:
 
 ### UC-046 — Operators Are Alerted Before Users Notice Problems
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** UC-045
 - **Description:** Operators receive an alert for a developing problem before users are affected enough to report it, per NFR-11. (FR-OPS-03)
 - **Acceptance Criteria:**
@@ -491,7 +491,7 @@ Scope notes:
 
 ### UC-047 — Operators Trace One Request Across Services
 
-- **Status:** NOT_IMPLEMENTED
+- **Status:** COMPLETED
 - **Depends On:** None
 - **Description:** Operators can follow a single slow or failing request as it passes through multiple services, to identify where the problem originated. (FR-OPS-04)
 - **Acceptance Criteria:**

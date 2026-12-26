@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: food-app
+    type: file
+    options:
+      path: /otel-lgtm/food-app
