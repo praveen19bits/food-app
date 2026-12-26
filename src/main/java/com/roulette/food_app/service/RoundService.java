@@ -44,6 +44,7 @@ public class RoundService {
     private final RoundSnapshots snapshots;
     private final JdbcClient jdbc;
     private final Clock clock;
+    private final BusinessMetrics metrics;
 
     public RoundService(
             GroupAccess access,
@@ -54,7 +55,8 @@ public class RoundService {
             RoundCloser closer,
             RoundSnapshots snapshots,
             JdbcClient jdbc,
-            Clock clock) {
+            Clock clock,
+            BusinessMetrics metrics) {
         this.access = access;
         this.groupRepository = groupRepository;
         this.restaurantRepository = restaurantRepository;
@@ -64,6 +66,7 @@ public class RoundService {
         this.snapshots = snapshots;
         this.jdbc = jdbc;
         this.clock = clock;
+        this.metrics = metrics;
     }
 
     /**
@@ -107,6 +110,7 @@ public class RoundService {
         optionRepository.saveAll(restaurants.stream()
                 .map(restaurant -> new RoundOptionEntity(round, restaurant))
                 .toList());
+        metrics.roundOpened();
         return round.getId();
     }
 

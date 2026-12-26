@@ -11,6 +11,7 @@ import com.roulette.food_app.exception.ConflictException;
 import com.roulette.food_app.exception.InvalidRequestException;
 import com.roulette.food_app.exception.ResourceNotFoundException;
 import com.roulette.food_app.exception.VoteRateLimitedException;
+import com.roulette.food_app.service.BusinessMetrics.VoteOutcome;
 
 /**
  * Records votes so that each member has exactly one per round, whatever is retried, sent twice
@@ -27,6 +28,7 @@ public class VoteService {
     private final RoundSnapshots snapshots;
     private final JdbcClient jdbc;
     private final TransactionTemplate transaction;
+    private final BusinessMetrics metrics;
 
     public VoteService(
             GroupAccess access,
@@ -34,13 +36,15 @@ public class VoteService {
             RoundCloser closer,
             RoundSnapshots snapshots,
             JdbcClient jdbc,
-            TransactionTemplate transaction) {
+            TransactionTemplate transaction,
+            BusinessMetrics metrics) {
         this.access = access;
         this.rateLimiter = rateLimiter;
         this.closer = closer;
         this.snapshots = snapshots;
         this.jdbc = jdbc;
         this.transaction = transaction;
+        this.metrics = metrics;
     }
 
     /**
@@ -57,6 +61,7 @@ public class VoteService {
     public VoteResult vote(long roundId, long restaurantId, String userEmail) {
         // Before anything that needs the database, so that a flood costs others nothing.
         if (!rateLimiter.tryAcquire(userEmail)) {
+            metrics.voted(VoteOutcome.RATE_LIMITED);
             throw new VoteRateLimitedException("You're voting too fast, please slow down");
         }
         GroupMember member = access.requireRoundMember(roundId, userEmail);
@@ -67,15 +72,20 @@ public class VoteService {
                 .optional()
                 .orElseThrow(() -> new InvalidRequestException("This restaurant is not part of the round"));
 
-        boolean saved = Boolean.TRUE.equals(transaction.execute(status -> save(roundId, member.userId(), restaurantId)));
-        if (!saved && !currentVote(roundId, member.userId()).equals(Optional.of(restaurantId))) {
+        VoteOutcome outcome = transaction.execute(status -> save(roundId, member.userId(), restaurantId));
+        if (outcome == VoteOutcome.ROUND_CLOSED
+                && currentVote(roundId, member.userId()).equals(Optional.of(restaurantId))) {
+            outcome = VoteOutcome.REPEATED;
+        }
+        metrics.voted(outcome);
+        if (outcome == VoteOutcome.ROUND_CLOSED) {
             throw votingClosed(roundId, member);
         }
         return new VoteResult(restaurantId, name);
     }
 
-    /** Returns {@code false}, without saving, if the round is no longer open. */
-    private boolean save(long roundId, long userId, long restaurantId) {
+    /** Returns {@link VoteOutcome#ROUND_CLOSED}, without saving, if the round is no longer open. */
+    private VoteOutcome save(long roundId, long userId, long restaurantId) {
         // Votes share this lock with each other, but closing the round waits for all of them.
         // Without it, a vote could be saved after the winner was determined.
         boolean open = jdbc.sql("""
@@ -87,20 +97,25 @@ public class VoteService {
                 .query(Integer.class)
                 .optional()
                 .isPresent();
-        if (open) {
-            // First vote, changed vote and retry are one statement, so simultaneous requests
-            // can't create a second row (BR-05). A retry leaves the row as it is.
-            jdbc.sql("""
-                            INSERT INTO vote (round_id, user_id, restaurant_id, created_at, updated_at)
-                            VALUES (?, ?, ?, now(), now())
-                            ON CONFLICT (round_id, user_id)
-                            DO UPDATE SET restaurant_id = excluded.restaurant_id, updated_at = excluded.updated_at
-                            WHERE vote.restaurant_id <> excluded.restaurant_id
-                            """)
-                    .params(roundId, userId, restaurantId)
-                    .update();
+        if (!open) {
+            return VoteOutcome.ROUND_CLOSED;
         }
-        return open;
+        // First vote, changed vote and retry are one statement, so simultaneous requests
+        // can't create a second row (BR-05). A retry leaves the row as it is, and returns none.
+        // PostgreSQL sets xmax on the new version of an updated row; on an inserted one it is 0.
+        return jdbc.sql("""
+                        INSERT INTO vote (round_id, user_id, restaurant_id, created_at, updated_at)
+                        VALUES (?, ?, ?, now(), now())
+                        ON CONFLICT (round_id, user_id)
+                        DO UPDATE SET restaurant_id = excluded.restaurant_id, updated_at = excluded.updated_at
+                        WHERE vote.restaurant_id <> excluded.restaurant_id
+                        RETURNING xmax = 0 AS first
+                        """)
+                .params(roundId, userId, restaurantId)
+                .query(Boolean.class)
+                .optional()
+                .map(first -> first ? VoteOutcome.FIRST : VoteOutcome.CHANGED)
+                .orElse(VoteOutcome.REPEATED);
     }
 
     private Optional<Long> currentVote(long roundId, long userId) {

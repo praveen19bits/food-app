@@ -26,17 +26,19 @@ public class RoundCloser {
 
     private final JdbcClient jdbc;
     private final RoundSnapshots snapshots;
+    private final BusinessMetrics metrics;
     private final RandomGenerator random;
 
     @Autowired
-    public RoundCloser(JdbcClient jdbc, RoundSnapshots snapshots) {
+    public RoundCloser(JdbcClient jdbc, RoundSnapshots snapshots, BusinessMetrics metrics) {
         // Unpredictable, so that nobody can tell in advance who wins a tie.
-        this(jdbc, snapshots, new SecureRandom());
+        this(jdbc, snapshots, metrics, new SecureRandom());
     }
 
-    RoundCloser(JdbcClient jdbc, RoundSnapshots snapshots, RandomGenerator random) {
+    RoundCloser(JdbcClient jdbc, RoundSnapshots snapshots, BusinessMetrics metrics, RandomGenerator random) {
         this.jdbc = jdbc;
         this.snapshots = snapshots;
+        this.metrics = metrics;
         this.random = random;
     }
 
@@ -74,7 +76,8 @@ public class RoundCloser {
         if (closesAt.isEmpty()) {
             return;
         }
-        Long winner = pickWinner(snapshots.count(roundId));
+        List<RoundResult.Option> options = snapshots.count(roundId);
+        Long winner = pickWinner(options);
         // A round that closes by itself did so at its closing time, even if this runs later.
         // Notifying the members is left to a job, so the owner doesn't wait for it (UC-016).
         jdbc.sql("""
@@ -85,6 +88,9 @@ public class RoundCloser {
                         """)
                 .params(winner, roundId)
                 .update();
+        metrics.roundClosed(
+                outcome(options),
+                options.stream().mapToLong(RoundResult.Option::votes).sum());
         log.info("Closed round {}, winner {}", roundId, winner);
     }
 
@@ -93,14 +99,24 @@ public class RoundCloser {
      * number (BR-09), or {@code null} if nobody voted (BR-10).
      */
     Long pickWinner(List<RoundResult.Option> options) {
+        List<Long> leaders = leaders(options);
+        return leaders.isEmpty() ? null : leaders.get(random.nextInt(leaders.size()));
+    }
+
+    private static BusinessMetrics.RoundOutcome outcome(List<RoundResult.Option> options) {
+        return switch (leaders(options).size()) {
+            case 0 -> BusinessMetrics.RoundOutcome.NO_VOTES;
+            case 1 -> BusinessMetrics.RoundOutcome.WINNER;
+            default -> BusinessMetrics.RoundOutcome.TIE;
+        };
+    }
+
+    /** Returns the restaurants with the most votes; none if nobody voted. */
+    private static List<Long> leaders(List<RoundResult.Option> options) {
         long most = options.stream().mapToLong(RoundResult.Option::votes).max().orElse(0);
-        if (most == 0) {
-            return null;
-        }
-        List<Long> leaders = options.stream()
-                .filter(option -> option.votes() == most)
+        return options.stream()
+                .filter(option -> most > 0 && option.votes() == most)
                 .map(RoundResult.Option::restaurantId)
                 .toList();
-        return leaders.get(random.nextInt(leaders.size()));
     }
 }

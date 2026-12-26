@@ -40,6 +40,9 @@ class GroupCreationTransactionTests {
     @MockitoBean
     private MembershipRepository membershipRepository;
 
+    @MockitoBean
+    private BusinessMetrics metrics;
+
     @Test
     void noGroupRemainsWhenTheOwnersMembershipCannotBeSaved() {
         userRepository.save(new UserEntity("Sam", "sam@team42.com", "hashed"));

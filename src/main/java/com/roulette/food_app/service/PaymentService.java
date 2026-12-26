@@ -20,10 +20,12 @@ public class PaymentService {
 
     private final JdbcClient jdbc;
     private final GroupAccess access;
+    private final BusinessMetrics metrics;
 
-    public PaymentService(JdbcClient jdbc, GroupAccess access) {
+    public PaymentService(JdbcClient jdbc, GroupAccess access, BusinessMetrics metrics) {
         this.jdbc = jdbc;
         this.access = access;
+        this.metrics = metrics;
     }
 
     /**
@@ -44,6 +46,9 @@ public class PaymentService {
                         """)
                 .params(member.userId(), roundId, idempotencyKey, amount, currency)
                 .update() == 1;
+        if (created) {
+            metrics.paid(amount, currency);
+        }
         return jdbc.sql("""
                         SELECT id, amount, currency, created_at FROM payment
                         WHERE user_id = ? AND idempotency_key = ? AND round_id = ? AND amount = ? AND currency = ?

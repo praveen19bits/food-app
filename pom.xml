@@ -29,6 +29,7 @@
   <properties>
     <java.version>21</java.version>
     <start-class>com.roulette.food_app.FoodAppApplication</start-class>
+    <opentelemetry-logback.version>2.34.0-alpha</opentelemetry-logback.version>
     <aws-sdk.version>2.61.7</aws-sdk.version>
     <datasource-micrometer.version>2.3.1</datasource-micrometer.version>
     <thumbnailator.version>0.4.21</thumbnailator.version>
@@ -72,6 +73,13 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-opentelemetry</artifactId>
+    </dependency>
+    <!-- Sends log lines to the OpenTelemetry collector, each with its trace (UC-047). Not part of
+         Spring Boot; release 2.(x-34) belongs to OpenTelemetry 1.x -->
+    <dependency>
+      <groupId>io.opentelemetry.instrumentation</groupId>
+      <artifactId>opentelemetry-logback-appender-1.0</artifactId>
+      <version>${opentelemetry-logback.version}</version>
     </dependency>
     <!-- Adds database queries to traces, so a slow query shows up in its request (UC-047) -->
     <dependency>

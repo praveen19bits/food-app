@@ -20,12 +20,14 @@ public class InvitationService {
     private final JdbcClient jdbc;
     private final GroupAccess access;
     private final MyGroupsService myGroupsService;
+    private final BusinessMetrics metrics;
     private final SecureRandom random = new SecureRandom();
 
-    public InvitationService(JdbcClient jdbc, GroupAccess access, MyGroupsService myGroupsService) {
+    public InvitationService(JdbcClient jdbc, GroupAccess access, MyGroupsService myGroupsService, BusinessMetrics metrics) {
         this.jdbc = jdbc;
         this.access = access;
         this.myGroupsService = myGroupsService;
+        this.metrics = metrics;
     }
 
     /**
@@ -63,13 +65,16 @@ public class InvitationService {
                 .query(Long.class)
                 .optional()
                 .orElseThrow(() -> new ResourceNotFoundException("This invite link is not valid"));
-        jdbc.sql("""
+        int joined = jdbc.sql("""
                         INSERT INTO membership (group_id, user_id, created_at, updated_at)
                         SELECT ?, id, now(), now() FROM app_user WHERE email = ?
                         ON CONFLICT (group_id, user_id) DO NOTHING
                         """)
                 .params(groupId, AuthService.normalizeEmail(userEmail))
                 .update();
+        if (joined == 1) {
+            metrics.memberJoined();
+        }
         return myGroupsService.get(groupId, userEmail);
     }
 

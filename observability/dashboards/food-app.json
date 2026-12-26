@@ -1,6 +1,7 @@
 {
   "uid": "food-app",
   "title": "Food app",
+  "description": "The API as its users see it, and the servers behind it",
   "tags": [
     "food-app"
   ],
@@ -11,50 +12,113 @@
     "from": "now-30m",
     "to": "now"
   },
+  "graphTooltip": 1,
+  "links": [
+    {
+      "type": "dashboards",
+      "title": "Dashboards",
+      "tags": [
+        "food-app"
+      ],
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "icon": "external link"
+    }
+  ],
+  "templating": {
+    "list": []
+  },
   "panels": [
     {
       "type": "row",
       "title": "Users: latency, traffic, errors",
       "collapsed": false,
+      "panels": [],
       "gridPos": {
         "x": 0,
         "y": 0,
         "w": 24,
         "h": 1
       },
-      "panels": [],
       "id": 1
     },
     {
       "type": "timeseries",
       "title": "Latency",
-      "description": "How long requests take. 99 of 100 are faster than the p99.",
+      "description": "How long requests take. 99 of 100 are faster than the p99. The dots are single requests: click one to open its trace.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 1,
-        "w": 12,
-        "h": 8
       },
       "fieldConfig": {
         "defaults": {
           "unit": "ms",
           "min": 0,
           "custom": {
-            "fillOpacity": 10,
+            "fillOpacity": 8,
             "showPoints": "never",
-            "lineWidth": 2
+            "lineWidth": 2,
+            "spanNulls": 60000
+          },
+          "color": {
+            "mode": "palette-classic"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p50"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00a888"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p99"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
@@ -63,33 +127,45 @@
       },
       "targets": [
         {
-          "refId": "A",
           "expr": "histogram_quantile(0.5, sum by (le) (rate(http_server_requests_milliseconds_bucket{job=\"food-app\"}[$__rate_interval])))",
           "legendFormat": "p50",
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "interval": "15s",
+          "exemplar": true
         },
         {
-          "refId": "B",
           "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_milliseconds_bucket{job=\"food-app\"}[$__rate_interval])))",
           "legendFormat": "p95",
+          "refId": "B",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "interval": "15s",
+          "exemplar": true
         },
         {
-          "refId": "C",
           "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_milliseconds_bucket{job=\"food-app\"}[$__rate_interval])))",
           "legendFormat": "p99",
+          "refId": "C",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "interval": "15s",
+          "exemplar": true
         }
       ],
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 12,
+        "h": 8
+      },
       "id": 2
     },
     {
@@ -100,44 +176,89 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "gridPos": {
-        "x": 12,
-        "y": 1,
-        "w": 12,
-        "h": 8
-      },
       "fieldConfig": {
         "defaults": {
           "unit": "ms",
           "min": 0,
           "custom": {
-            "fillOpacity": 10,
+            "fillOpacity": 8,
             "showPoints": "never",
             "lineWidth": 2,
+            "spanNulls": 60000,
             "thresholdsStyle": {
-              "mode": "line"
+              "mode": "dashed"
             }
+          },
+          "color": {
+            "mode": "palette-classic"
           },
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "transparent",
                 "value": null
               },
               {
-                "color": "red",
+                "color": "#e5484d",
                 "value": 300
               }
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p50"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00a888"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p99"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
@@ -146,24 +267,34 @@
       },
       "targets": [
         {
-          "refId": "A",
           "expr": "histogram_quantile(0.5, sum by (le) (rate(http_server_requests_milliseconds_bucket{job=\"food-app\", method=\"PUT\", uri=\"/api/rounds/{roundId}/vote\"}[$__rate_interval])))",
           "legendFormat": "p50",
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "interval": "15s",
+          "exemplar": true
         },
         {
-          "refId": "B",
           "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_milliseconds_bucket{job=\"food-app\", method=\"PUT\", uri=\"/api/rounds/{roundId}/vote\"}[$__rate_interval])))",
           "legendFormat": "p99",
+          "refId": "B",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "interval": "15s",
+          "exemplar": true
         }
       ],
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 12,
+        "h": 8
+      },
       "id": 3
     },
     {
@@ -174,28 +305,30 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "gridPos": {
-        "x": 0,
-        "y": 9,
-        "w": 12,
-        "h": 8
-      },
       "fieldConfig": {
         "defaults": {
           "unit": "reqps",
           "min": 0,
           "custom": {
-            "fillOpacity": 10,
+            "fillOpacity": 8,
             "showPoints": "never",
-            "lineWidth": 2
+            "lineWidth": 2,
+            "spanNulls": 60000
+          },
+          "color": {
+            "mode": "palette-classic"
           }
         },
         "overrides": []
       },
       "options": {
         "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
         },
         "tooltip": {
           "mode": "multi",
@@ -204,15 +337,22 @@
       },
       "targets": [
         {
-          "refId": "A",
           "expr": "sum by (method, uri) (rate(http_server_requests_milliseconds_count{job=\"food-app\"}[$__rate_interval]))",
           "legendFormat": "{{method}} {{uri}}",
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "interval": "15s"
         }
       ],
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      },
       "id": 4
     },
     {
@@ -223,29 +363,44 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "gridPos": {
-        "x": 12,
-        "y": 9,
-        "w": 12,
-        "h": 8
-      },
       "fieldConfig": {
         "defaults": {
           "unit": "percentunit",
           "min": 0,
           "custom": {
-            "fillOpacity": 10,
+            "fillOpacity": 8,
             "showPoints": "never",
-            "lineWidth": 2
+            "lineWidth": 2,
+            "spanNulls": 60000
+          },
+          "color": {
+            "mode": "palette-classic"
           },
           "max": 1
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "errors"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e5484d"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
@@ -254,15 +409,22 @@
       },
       "targets": [
         {
-          "refId": "A",
           "expr": "(sum(rate(http_server_requests_milliseconds_count{job=\"food-app\", status=~\"5..\"}[$__rate_interval])) or vector(0)) / sum(rate(http_server_requests_milliseconds_count{job=\"food-app\"}[$__rate_interval]))",
           "legendFormat": "errors",
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "interval": "15s"
         }
       ],
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      },
       "id": 5
     },
     {
@@ -273,20 +435,18 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "gridPos": {
-        "x": 0,
-        "y": 17,
-        "w": 12,
-        "h": 8
-      },
       "fieldConfig": {
         "defaults": {
           "unit": "reqps",
           "min": 0,
           "custom": {
-            "fillOpacity": 10,
+            "fillOpacity": 8,
             "showPoints": "never",
-            "lineWidth": 2
+            "lineWidth": 2,
+            "spanNulls": 60000
+          },
+          "color": {
+            "mode": "palette-classic"
           }
         },
         "overrides": []
@@ -294,7 +454,8 @@
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
@@ -303,15 +464,22 @@
       },
       "targets": [
         {
-          "refId": "A",
           "expr": "sum by (status) (rate(http_server_requests_milliseconds_count{job=\"food-app\", status=~\"4..\"}[$__rate_interval]))",
           "legendFormat": "{{status}}",
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "interval": "15s"
         }
       ],
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 12,
+        "h": 8
+      },
       "id": 6
     },
     {
@@ -322,91 +490,163 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "lineWidth": 2,
+            "spanNulls": 60000
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "topk(5, histogram_quantile(0.99, sum by (le, method, uri) (rate(http_server_requests_milliseconds_bucket{job=\"food-app\"}[$__rate_interval]))))",
+          "legendFormat": "{{method}} {{uri}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "interval": "15s"
+        }
+      ],
       "gridPos": {
         "x": 12,
         "y": 17,
         "w": 12,
         "h": 8
       },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ms",
-          "min": 0,
-          "custom": {
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "lineWidth": 2
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "topk(5, histogram_quantile(0.99, sum by (le, method, uri) (rate(http_server_requests_milliseconds_bucket{job=\"food-app\"}[$__rate_interval]))))",
-          "legendFormat": "{{method}} {{uri}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
       "id": 7
     },
     {
       "type": "row",
-      "title": "Servers: saturation",
+      "title": "Where does the time go?",
       "collapsed": false,
+      "panels": [],
       "gridPos": {
         "x": 0,
         "y": 25,
         "w": 24,
         "h": 1
       },
-      "panels": [],
-      "id": 8
+      "id": 17
     },
     {
       "type": "timeseries",
-      "title": "CPU",
-      "description": "",
+      "title": "An average request",
+      "description": "Adds up to the average latency. \"The app itself\" includes the photo storage and hashing passwords. Approximate, because background jobs use the pool and Redis too.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "gridPos": {
-        "x": 0,
-        "y": 26,
-        "w": 8,
-        "h": 8
-      },
       "fieldConfig": {
         "defaults": {
-          "unit": "percentunit",
+          "unit": "ms",
           "min": 0,
           "custom": {
-            "fillOpacity": 10,
+            "fillOpacity": 55,
             "showPoints": "never",
-            "lineWidth": 2
+            "lineWidth": 1,
+            "spanNulls": 60000,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
           },
-          "max": 1
+          "color": {
+            "mode": "palette-classic"
+          }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "waiting for a connection"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "PostgreSQL"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Redis"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00a888"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "the app itself"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9c9c9c"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
@@ -415,15 +655,192 @@
       },
       "targets": [
         {
+          "expr": "sum(rate(hikaricp_connections_acquire_milliseconds_sum{job=\"food-app\"}[$__rate_interval])) / sum(rate(http_server_requests_milliseconds_count{job=\"food-app\"}[$__rate_interval]))",
+          "legendFormat": "waiting for a connection",
           "refId": "A",
-          "expr": "process_cpu_usage{job=\"food-app\"}",
-          "legendFormat": "{{instance}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "interval": "15s"
+        },
+        {
+          "expr": "sum(rate(jdbc_query_milliseconds_sum{job=\"food-app\"}[$__rate_interval])) / sum(rate(http_server_requests_milliseconds_count{job=\"food-app\"}[$__rate_interval]))",
+          "legendFormat": "PostgreSQL",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "interval": "15s"
+        },
+        {
+          "expr": "sum(rate(lettuce_milliseconds_sum{job=\"food-app\"}[$__rate_interval])) / sum(rate(http_server_requests_milliseconds_count{job=\"food-app\"}[$__rate_interval]))",
+          "legendFormat": "Redis",
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "interval": "15s"
+        },
+        {
+          "expr": "clamp_min((sum(rate(http_server_requests_milliseconds_sum{job=\"food-app\"}[$__rate_interval])) - sum(rate(hikaricp_connections_acquire_milliseconds_sum{job=\"food-app\"}[$__rate_interval])) - sum(rate(jdbc_query_milliseconds_sum{job=\"food-app\"}[$__rate_interval])) - sum(rate(lettuce_milliseconds_sum{job=\"food-app\"}[$__rate_interval]))) / sum(rate(http_server_requests_milliseconds_count{job=\"food-app\"}[$__rate_interval])), 0)",
+          "legendFormat": "the app itself",
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "interval": "15s"
         }
       ],
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 12,
+        "h": 8
+      },
+      "id": 18
+    },
+    {
+      "type": "timeseries",
+      "title": "Queries per request",
+      "description": "If it grows with the size of a list, there is an N+1 problem.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "lineWidth": 2,
+            "spanNulls": 60000
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "queries per request"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(jdbc_query_milliseconds_count{job=\"food-app\"}[$__rate_interval])) / sum(rate(http_server_requests_milliseconds_count{job=\"food-app\"}[$__rate_interval]))",
+          "legendFormat": "queries per request",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "interval": "15s"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 26,
+        "w": 12,
+        "h": 8
+      },
+      "id": 19
+    },
+    {
+      "type": "row",
+      "title": "Servers: saturation",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 1
+      },
+      "id": 8
+    },
+    {
+      "type": "timeseries",
+      "title": "CPU",
+      "description": "Share of the CPUs that the server can see.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "lineWidth": 2,
+            "spanNulls": 60000
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "process_cpu_usage{job=\"food-app\"}",
+          "legendFormat": "{{instance}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "interval": "15s"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 8,
+        "h": 8
+      },
       "id": 9
     },
     {
@@ -434,20 +851,18 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "gridPos": {
-        "x": 8,
-        "y": 26,
-        "w": 8,
-        "h": 8
-      },
       "fieldConfig": {
         "defaults": {
           "unit": "percentunit",
           "min": 0,
           "custom": {
-            "fillOpacity": 10,
+            "fillOpacity": 8,
             "showPoints": "never",
-            "lineWidth": 2
+            "lineWidth": 2,
+            "spanNulls": 60000
+          },
+          "color": {
+            "mode": "palette-classic"
           },
           "max": 1
         },
@@ -456,7 +871,8 @@
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
@@ -465,15 +881,22 @@
       },
       "targets": [
         {
-          "refId": "A",
           "expr": "sum by (instance) (jvm_memory_used_bytes{job=\"food-app\", area=\"heap\"}) / sum by (instance) (jvm_memory_max_bytes{job=\"food-app\", area=\"heap\"} > 0)",
           "legendFormat": "{{instance}}",
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "interval": "15s"
         }
       ],
+      "gridPos": {
+        "x": 8,
+        "y": 35,
+        "w": 8,
+        "h": 8
+      },
       "id": 10
     },
     {
@@ -484,29 +907,44 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "gridPos": {
-        "x": 16,
-        "y": 26,
-        "w": 8,
-        "h": 8
-      },
       "fieldConfig": {
         "defaults": {
           "unit": "short",
           "min": 0,
           "custom": {
-            "fillOpacity": 10,
+            "fillOpacity": 8,
             "showPoints": "never",
-            "lineWidth": 2
+            "lineWidth": 2,
+            "spanNulls": 60000
+          },
+          "color": {
+            "mode": "palette-classic"
           },
           "decimals": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "servers"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
@@ -515,15 +953,22 @@
       },
       "targets": [
         {
-          "refId": "A",
-          "expr": "count(count by (instance) (count_over_time(jvm_threads_live[1m])))",
+          "expr": "count(count by (instance) (count_over_time(jvm_threads_live{job=\"food-app\"}[1m])))",
           "legendFormat": "servers",
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "interval": "15s"
         }
       ],
+      "gridPos": {
+        "x": 16,
+        "y": 35,
+        "w": 8,
+        "h": 8
+      },
       "id": 11
     },
     {
@@ -534,28 +979,64 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "gridPos": {
-        "x": 0,
-        "y": 34,
-        "w": 12,
-        "h": 8
-      },
       "fieldConfig": {
         "defaults": {
           "unit": "short",
           "min": 0,
           "custom": {
-            "fillOpacity": 10,
+            "fillOpacity": 8,
             "showPoints": "never",
-            "lineWidth": 2
+            "lineWidth": 2,
+            "spanNulls": 60000
+          },
+          "color": {
+            "mode": "palette-classic"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit per server"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9c9c9c"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "mode": "none",
+                  "group": "limit"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
@@ -564,33 +1045,42 @@
       },
       "targets": [
         {
-          "refId": "A",
           "expr": "sum by (instance) (hikaricp_connections_active{job=\"food-app\"})",
           "legendFormat": "in use, {{instance}}",
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "interval": "15s"
         },
         {
-          "refId": "B",
           "expr": "sum by (instance) (hikaricp_connections_pending{job=\"food-app\"})",
           "legendFormat": "waiting, {{instance}}",
+          "refId": "B",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "interval": "15s"
         },
         {
-          "refId": "C",
           "expr": "max(hikaricp_connections_max{job=\"food-app\"})",
           "legendFormat": "limit per server",
+          "refId": "C",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "interval": "15s"
         }
       ],
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 12,
+        "h": 8
+      },
       "id": 12
     },
     {
@@ -601,28 +1091,73 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "gridPos": {
-        "x": 12,
-        "y": 34,
-        "w": 12,
-        "h": 8
-      },
       "fieldConfig": {
         "defaults": {
           "unit": "ms",
           "min": 0,
           "custom": {
-            "fillOpacity": 10,
+            "fillOpacity": 8,
             "showPoints": "never",
-            "lineWidth": 2
+            "lineWidth": 2,
+            "spanNulls": 60000
+          },
+          "color": {
+            "mode": "palette-classic"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p50"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00a888"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p99"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
@@ -631,28 +1166,194 @@
       },
       "targets": [
         {
-          "refId": "A",
           "expr": "histogram_quantile(0.99, sum by (le) (rate(jdbc_query_milliseconds_bucket{job=\"food-app\"}[$__rate_interval])))",
           "legendFormat": "p99",
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "interval": "15s"
         }
       ],
+      "gridPos": {
+        "x": 12,
+        "y": 43,
+        "w": 12,
+        "h": 8
+      },
       "id": 13
     },
     {
-      "type": "row",
-      "title": "Notifications",
-      "collapsed": false,
+      "type": "timeseries",
+      "title": "Request threads",
+      "description": "Each request occupies one thread until it is answered. When all are busy, further requests wait, which \"JVM, Tomcat and pool\" shows.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "lineWidth": 2,
+            "spanNulls": 60000
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "limit per server"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#9c9c9c"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "mode": "none",
+                  "group": "limit"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum by (instance) (tomcat_threads_busy{job=\"food-app\"})",
+          "legendFormat": "busy, {{instance}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "interval": "15s"
+        },
+        {
+          "expr": "max(tomcat_threads_config_max{job=\"food-app\"})",
+          "legendFormat": "limit per server",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "interval": "15s"
+        }
+      ],
       "gridPos": {
         "x": 0,
-        "y": 42,
+        "y": 51,
+        "w": 12,
+        "h": 8
+      },
+      "id": 20
+    },
+    {
+      "type": "timeseries",
+      "title": "Pod restarts in the last 10 minutes",
+      "description": "A restart nobody asked for: a crash, a failed health check or too much memory.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "lineWidth": 2,
+            "spanNulls": 60000
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0,
+          "noValue": "Only available in Kubernetes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum by (pod) (changes(container_start_time_seconds{job=\"cadvisor\", container=\"app\"}[10m]))",
+          "legendFormat": "{{pod}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "interval": "15s"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 51,
+        "w": 12,
+        "h": 8
+      },
+      "id": 21
+    },
+    {
+      "type": "row",
+      "title": "Notifications and errors",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 59,
         "w": 24,
         "h": 1
       },
-      "panels": [],
       "id": 14
     },
     {
@@ -663,28 +1364,73 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "gridPos": {
-        "x": 0,
-        "y": 43,
-        "w": 12,
-        "h": 8
-      },
       "fieldConfig": {
         "defaults": {
           "unit": "short",
           "min": 0,
           "custom": {
-            "fillOpacity": 10,
+            "fillOpacity": 8,
             "showPoints": "never",
-            "lineWidth": 2
+            "lineWidth": 2,
+            "spanNulls": 60000
+          },
+          "color": {
+            "mode": "palette-classic"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "sent"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "retried"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d28e05"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e5484d"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
@@ -693,47 +1439,84 @@
       },
       "targets": [
         {
-          "refId": "A",
           "expr": "sum by (outcome) (increase(food_app_notifications_total{job=\"food-app\"}[$__rate_interval]))",
           "legendFormat": "{{outcome}}",
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "interval": "15s"
         }
       ],
+      "gridPos": {
+        "x": 0,
+        "y": 60,
+        "w": 12,
+        "h": 8
+      },
       "id": 15
     },
     {
       "type": "timeseries",
       "title": "Errors in the log",
-      "description": "",
+      "description": "Read them in the dashboard \"Logs and traces\".",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 43,
-        "w": 12,
-        "h": 8
       },
       "fieldConfig": {
         "defaults": {
           "unit": "short",
           "min": 0,
           "custom": {
-            "fillOpacity": 10,
+            "fillOpacity": 8,
             "showPoints": "never",
-            "lineWidth": 2
+            "lineWidth": 2,
+            "spanNulls": 60000
+          },
+          "color": {
+            "mode": "palette-classic"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "warn"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d28e05"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "error"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e5484d"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
@@ -742,15 +1525,22 @@
       },
       "targets": [
         {
-          "refId": "A",
           "expr": "sum by (level) (increase(logback_events_total{job=\"food-app\", level=~\"error|warn\"}[$__rate_interval]))",
           "legendFormat": "{{level}}",
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "interval": "15s"
         }
       ],
+      "gridPos": {
+        "x": 12,
+        "y": 60,
+        "w": 12,
+        "h": 8
+      },
       "id": 16
     }
   ]

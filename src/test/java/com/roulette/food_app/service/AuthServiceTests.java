@@ -22,6 +22,8 @@ import com.roulette.food_app.entity.UserEntity;
 import com.roulette.food_app.exception.EmailAlreadyExistsException;
 import com.roulette.food_app.repository.UserRepository;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTests {
 
@@ -35,7 +37,8 @@ class AuthServiceTests {
 
     @BeforeEach
     void setUp() {
-        authService = new AuthService(userRepository, passwordEncoder);
+        authService = new AuthService(
+                userRepository, passwordEncoder, new BusinessMetrics(new SimpleMeterRegistry()));
     }
 
     @Test

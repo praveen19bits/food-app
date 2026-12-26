@@ -1,0 +1,33 @@
+# Replaces the configuration of Prometheus in grafana/otel-lgtm. The first half is the image's
+# own, unchanged; compare it when the image is updated. The app sends its metrics through the
+# collector. PostgreSQL and Redis can't, so an exporter next to each of them is asked instead.
+global:
+  scrape_native_histograms: true
+  scrape_interval: 15s
+  scrape_timeout: 10s
+otlp:
+  keep_identifying_resource_attributes: true
+  # Recommended attributes to be promoted to labels.
+  promote_resource_attributes:
+    - service.instance.id
+    - service.name
+    - service.namespace
+    - service.version
+    - deployment.environment.name
+    - k8s.namespace.name
+    - k8s.pod.name
+    - host.name
+storage:
+  tsdb:
+    # A 10min time window is enough because it can easily absorb retries and network delays.
+    out_of_order_time_window: 10m
+
+scrape_configs:
+  - job_name: postgres
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+  - job_name: redis
+    static_configs:
+      - targets: ["redis-sessions-exporter:9121"]
+  # CPU and memory of the containers come from Kubernetes, so they are missing here. See the
+  # prometheus.yaml in the ops repo.
