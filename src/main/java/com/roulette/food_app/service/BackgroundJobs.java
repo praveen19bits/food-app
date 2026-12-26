@@ -8,8 +8,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**
- * Does what nobody asks for: closes rounds on time (UC-013), notifies members (UC-030) and
- * removes old photos (UC-037).
+ * Does what nobody asks for: closes rounds on time (UC-013), notifies members (UC-030),
+ * removes old photos (UC-037) and measures the work that is waiting (UC-045).
  *
  * <p>Runs on every server. The jobs lock what they work on, so servers don't get in each
  * other's way, and the work goes on if one of them stops.
@@ -24,11 +24,17 @@ public class BackgroundJobs {
     private final RoundCloser closer;
     private final NotificationService notificationService;
     private final PhotoService photoService;
+    private final BacklogMetrics backlogMetrics;
 
-    public BackgroundJobs(RoundCloser closer, NotificationService notificationService, PhotoService photoService) {
+    public BackgroundJobs(
+            RoundCloser closer,
+            NotificationService notificationService,
+            PhotoService photoService,
+            BacklogMetrics backlogMetrics) {
         this.closer = closer;
         this.notificationService = notificationService;
         this.photoService = photoService;
+        this.backlogMetrics = backlogMetrics;
     }
 
     @Scheduled(fixedDelayString = "1s")
@@ -57,5 +63,11 @@ public class BackgroundJobs {
     @Scheduled(initialDelayString = "1m", fixedDelayString = "1h")
     void removeExpiredPhotos() {
         photoService.removeExpired();
+    }
+
+    /** As often as metrics are sent. */
+    @Scheduled(fixedDelayString = "15s")
+    void measureBacklog() {
+        backlogMetrics.measure();
     }
 }

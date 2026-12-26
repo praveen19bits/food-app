@@ -26,16 +26,19 @@ public class GroupService {
     private final GroupRepository groupRepository;
     private final MembershipRepository membershipRepository;
     private final RestaurantRepository restaurantRepository;
+    private final BusinessMetrics metrics;
 
     public GroupService(
             UserRepository userRepository,
             GroupRepository groupRepository,
             MembershipRepository membershipRepository,
-            RestaurantRepository restaurantRepository) {
+            RestaurantRepository restaurantRepository,
+            BusinessMetrics metrics) {
         this.userRepository = userRepository;
         this.groupRepository = groupRepository;
         this.membershipRepository = membershipRepository;
         this.restaurantRepository = restaurantRepository;
+        this.metrics = metrics;
     }
 
     /**
@@ -53,6 +56,7 @@ public class GroupService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         GroupEntity group = groupRepository.save(new GroupEntity(cmd.name().trim(), cmd.timeZone(), owner));
         membershipRepository.save(new MembershipEntity(group, owner));
+        metrics.groupCreated();
         return new GroupResult(group.getId(), group.getName(), group.getTimeZone(), owner.getId());
     }
 

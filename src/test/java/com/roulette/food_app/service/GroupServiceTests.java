@@ -28,6 +28,8 @@ import com.roulette.food_app.repository.MembershipRepository;
 import com.roulette.food_app.repository.RestaurantRepository;
 import com.roulette.food_app.repository.UserRepository;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+
 @ExtendWith(MockitoExtension.class)
 class GroupServiceTests {
 
@@ -47,7 +49,12 @@ class GroupServiceTests {
 
     @BeforeEach
     void setUp() {
-        groupService = new GroupService(userRepository, groupRepository, membershipRepository, restaurantRepository);
+        groupService = new GroupService(
+                userRepository,
+                groupRepository,
+                membershipRepository,
+                restaurantRepository,
+                new BusinessMetrics(new SimpleMeterRegistry()));
     }
 
     @Test

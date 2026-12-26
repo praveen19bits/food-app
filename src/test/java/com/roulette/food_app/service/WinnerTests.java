@@ -14,7 +14,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 class WinnerTests {
 
     private final RoundCloser closer =
-            new RoundCloser(mock(JdbcClient.class), mock(RoundSnapshots.class), new Random(42));
+            new RoundCloser(
+                    mock(JdbcClient.class), mock(RoundSnapshots.class), mock(BusinessMetrics.class), new Random(42));
 
     private static RoundResult.Option option(long id, long votes) {
         return new RoundResult.Option(id, "Restaurant " + id, votes);

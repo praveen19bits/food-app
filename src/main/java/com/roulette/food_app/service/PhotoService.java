@@ -45,6 +45,7 @@ public class PhotoService {
     private final PhotoStorage storage;
     private final PhotoProperties properties;
     private final Clock clock;
+    private final BusinessMetrics metrics;
 
     public PhotoService(
             GroupAccess access,
@@ -53,7 +54,8 @@ public class PhotoService {
             UserRepository userRepository,
             PhotoStorage storage,
             PhotoProperties properties,
-            Clock clock) {
+            Clock clock,
+            BusinessMetrics metrics) {
         this.access = access;
         this.photoRepository = photoRepository;
         this.roundRepository = roundRepository;
@@ -61,6 +63,7 @@ public class PhotoService {
         this.storage = storage;
         this.properties = properties;
         this.clock = clock;
+        this.metrics = metrics;
     }
 
     /** A photo file to send to a member. The receiver must close the content. */
@@ -100,6 +103,7 @@ public class PhotoService {
             deleteUnused(objectKey, previewKey);
             throw e;
         }
+        metrics.photoUploaded(file.getSize());
         return toPhoto(photo);
     }
 

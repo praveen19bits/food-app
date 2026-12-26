@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -29,6 +30,7 @@ import com.roulette.food_app.dto.SignupRequest;
 import com.roulette.food_app.dto.UserResponse;
 import com.roulette.food_app.service.AppUserPrincipal;
 import com.roulette.food_app.service.AuthService;
+import com.roulette.food_app.service.BusinessMetrics;
 import com.roulette.food_app.service.SignupCmd;
 import com.roulette.food_app.service.UserResult;
 
@@ -40,6 +42,7 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
     private final SessionAuthenticationStrategy sessionAuthenticationStrategy;
+    private final BusinessMetrics metrics;
     private final Duration keptSessionTimeout;
     private final Duration browserSessionTimeout;
 
@@ -48,12 +51,14 @@ public class AuthController {
             AuthenticationManager authenticationManager,
             SecurityContextRepository securityContextRepository,
             SessionAuthenticationStrategy sessionAuthenticationStrategy,
+            BusinessMetrics metrics,
             @Value("${app.session.kept-timeout}") Duration keptSessionTimeout,
             @Value("${app.session.browser-timeout}") Duration browserSessionTimeout) {
         this.authService = authService;
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
         this.sessionAuthenticationStrategy = sessionAuthenticationStrategy;
+        this.metrics = metrics;
         this.keptSessionTimeout = keptSessionTimeout;
         this.browserSessionTimeout = browserSessionTimeout;
     }
@@ -73,8 +78,15 @@ public class AuthController {
             @Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         Authentication authRequest =
                 UsernamePasswordAuthenticationToken.unauthenticated(request.email(), request.password());
-        Authentication authResult = authenticationManager.authenticate(authRequest);
+        Authentication authResult;
+        try {
+            authResult = authenticationManager.authenticate(authRequest);
+        } catch (BadCredentialsException e) {
+            metrics.loginFailed();
+            throw e;
+        }
         establishSession(authResult, request.keepLoggedIn(), httpRequest, httpResponse);
+        metrics.loginSucceeded();
         UserResult result = ((AppUserPrincipal) authResult.getPrincipal()).toUserResult();
         return ResponseEntity.ok(UserResponse.from(result));
     }

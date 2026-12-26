@@ -1,5 +1,6 @@
 package com.roulette.food_app.service;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,6 +14,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 
 /**
  * Tells every member the result of a closed round, once (UC-030 to UC-032, BR-11).
@@ -40,6 +42,7 @@ public class NotificationService {
     private final Counter sent;
     private final Counter failedAttempts;
     private final Counter setAside;
+    private final Timer delay;
 
     public NotificationService(
             JdbcClient jdbc,
@@ -54,9 +57,16 @@ public class NotificationService {
         this.sent = meters.counter("food.app.notifications", "outcome", "sent");
         this.failedAttempts = meters.counter("food.app.notifications", "outcome", "retried");
         this.setAside = meters.counter("food.app.notifications", "outcome", "failed");
+        // Buckets up to twice the 5 minutes that NFR-08 allows.
+        this.delay = Timer.builder("food.app.notifications.delay")
+                .description("Time from the end of a round until a member was notified")
+                .publishPercentileHistogram()
+                .minimumExpectedValue(Duration.ofMillis(100))
+                .maximumExpectedValue(Duration.ofMinutes(10))
+                .register(meters);
     }
 
-    private record Message(long roundId, long userId, int attempts, String winner) {
+    private record Message(long roundId, long userId, int attempts, String winner, double secondsSinceClosed) {
 
         String text() {
             return messageFor(winner);
@@ -124,7 +134,8 @@ public class NotificationService {
     /** Returns whether there may be more to send. */
     private boolean sendNextBatch() {
         List<Message> batch = jdbc.sql("""
-                        SELECT n.round_id, n.user_id, n.attempts, o.restaurant_name AS winner
+                        SELECT n.round_id, n.user_id, n.attempts, o.restaurant_name AS winner,
+                               extract(epoch FROM now() - r.closed_at)::float8 AS seconds_since_closed
                         FROM notification n
                         JOIN lunch_round r ON r.id = n.round_id
                         LEFT JOIN round_option o ON o.round_id = r.id AND o.restaurant_id = r.winner_restaurant_id
@@ -140,6 +151,7 @@ public class NotificationService {
             try {
                 sender.send(message.roundId(), message.userId(), message.text());
                 delivered.add(new Object[] {message.roundId(), message.userId()});
+                delay.record(Duration.ofMillis(Math.round(message.secondsSinceClosed() * 1000)));
             } catch (RuntimeException e) {
                 recordFailure(message, e);
             }
