@@ -3,12 +3,12 @@ package com.roulette.food_app.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.test.context.jdbc.Sql;
 
 import com.roulette.food_app.config.JpaConfig;
 import com.roulette.food_app.config.TestcontainersConfiguration;
@@ -16,15 +16,11 @@ import com.roulette.food_app.entity.UserEntity;
 
 @DataJpaTest
 @Import({TestcontainersConfiguration.class, JpaConfig.class})
+@Sql("/clean-database.sql")
 class UserRepositoryTests {
 
     @Autowired
     private UserRepository userRepository;
-
-    @BeforeEach
-    void cleanDatabase() {
-        userRepository.deleteAllInBatch();
-    }
 
     @Test
     void findsUserByEmail() {

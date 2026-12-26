@@ -1,6 +1,6 @@
 # Lunch Roulette Database Design
 
-> **Status:** Proposed · **Last updated:** 2026-12-25 · **Database:** PostgreSQL 19, schema managed by Hibernate `ddl-auto`
+> **Status:** Approved · **Last updated:** 2026-12-26 · **Database:** PostgreSQL 19, schema managed by Hibernate `ddl-auto`
 > **Source:** [requirements.md](requirements.md), [PRD.md](PRD.md)
 
 The database stores who belongs to which group, which restaurants a group can choose from, and what each daily round decided. The central idea is that the hard promises (one round per day, one vote per member, one notification per member) are unique keys. A retry or a race then hits the same row instead of creating a second one.
@@ -274,7 +274,7 @@ erDiagram
 - **Decision:** Count `vote` rows with the index on `(round_id, restaurant_id)`. Tied restaurants are the options with the highest count. "No decision today" is a closed round without a winner.
 - **Why:** A stored count can drift from the votes. Counting 200,000 votes took about 50 ms in a local container. The allowed lag means one query per second per round can serve every viewer from a cache.
 - **Rejected:** A counter per restaurant. Every voter in a 200,000-member group would update the same few rows and wait for each other, which works against NFR-01.
-- **Cost:** UC-027 needs a short-lived cache in front of the query. It should be separate from the session Redis, which must never evict keys.
+- **Cost:** UC-027 needs a short-lived cache in front of the query. Each server keeps one in its own memory for a second, so there is one query per second per round *and server*. The session Redis, which must never evict keys, is not involved.
 - **Revisit when:** Measured count queries on the largest group take too long.
 
 <a id="db-08"></a>
@@ -332,7 +332,8 @@ erDiagram
 - **Why:** No story searches by them, and their parents (users, restaurants, rounds) are never deleted, so an index would only slow down writes.
 - **Rejected:** An index on every foreign key by default.
 - **Cost:** Deleting a user would scan these tables.
-- **Revisit when:** Account deletion or a "my notifications" page is added.
+- **Notifications of one user** (UC-030) are found through the user's groups and their rounds of the last week, so they need no index on `notification.user_id`.
+- **Revisit when:** Account deletion is added, or users can look at older notifications.
 
 <a id="db-14"></a>
 ### DB-14: No partitioning or sharding yet
@@ -599,4 +600,5 @@ CREATE TABLE payment (
 
 ## History
 
+- 2026-12-26 · UC-004 to UC-047 implemented; described the cache for live counts and how a user's notifications are found
 - 2026-12-25 · First design, covering UC-001 to UC-047
