@@ -1,0 +1,98 @@
+# Phase 0b: still one server and one database. Which layer inside them is the limit?
+# request -> Tomcat thread -> database connection -> PostgreSQL
+# The app has enough CPU here, and every round trip to the database takes 5 ms, as over a
+# network. Otherwise the CPU would be the limit at every step, and the layers would not matter.
+
+[stack]                       # applied by "up"; a step replaces some of these
+APP_CPUS = 2
+APP_MEMORY = "1g"
+APP_TOMCAT_THREADS = 200
+APP_DB_POOL_SIZE = 10
+DB_POOL = "com.zaxxer.hikari.HikariDataSource"
+DB_MAX_CONNECTIONS = 100      # PostgreSQL's own limit, for all of its clients together
+VIRTUAL_THREADS = false
+DB_CPUS = 1
+DB_HOST = "db-proxy"          # the app reaches PostgreSQL through Toxiproxy
+DB_LATENCY_MS = 5
+JMETER_CPUS = 2
+TRACING_SAMPLING = 0.1
+SPRING_BOOT_PORT = 18080
+GRAFANA_PORT = 13000
+OTLP_PORT = 14318
+POSTGRES_PORT = "127.0.0.1:15432"
+REDIS_SESSIONS_PORT = 16379
+PHOTO_STORAGE_PORT = 18333
+
+# ---------- one change at a time ----------
+# Without a pool, every query opens a connection of its own and closes it again.
+
+[steps.1-threads-5-no-pool]
+APP_TOMCAT_THREADS = 5
+DB_POOL = "org.springframework.jdbc.datasource.SimpleDriverDataSource"
+
+[steps.2-threads-50-no-pool]
+APP_TOMCAT_THREADS = 50
+DB_POOL = "org.springframework.jdbc.datasource.SimpleDriverDataSource"
+
+[steps.3-threads-50-pool-2]
+APP_TOMCAT_THREADS = 50
+APP_DB_POOL_SIZE = 2
+
+[steps.4-threads-50-pool-10]
+APP_TOMCAT_THREADS = 50
+APP_DB_POOL_SIZE = 10
+
+[steps.5-threads-50-pool-30]
+APP_TOMCAT_THREADS = 50
+APP_DB_POOL_SIZE = 30
+
+[steps.6-pool-30-db-max-20]   # the pool is larger than what PostgreSQL allows
+APP_TOMCAT_THREADS = 50
+APP_DB_POOL_SIZE = 30
+DB_MAX_CONNECTIONS = 20
+
+[steps.7-virtual-pool-10]     # APP_TOMCAT_THREADS no longer has an effect
+VIRTUAL_THREADS = true
+APP_DB_POOL_SIZE = 10
+
+[steps.8-virtual-no-pool]     # nothing in front of the database limits anything
+VIRTUAL_THREADS = true
+DB_POOL = "org.springframework.jdbc.datasource.SimpleDriverDataSource"
+
+[data]                        # applied by "seed"
+users = 1000
+groups = 100
+restaurants_per_group = 20
+past_rounds_per_group = 5
+password = "lnp-password"
+bcrypt_cost = 10
+
+[warmup]                      # before every test, not measured: Java is slow until it has compiled the hot code
+app_cpus = 3                  # only during the warm-up; with half a CPU it would take minutes
+rps = 40
+seconds = 60
+
+[journey]
+users = 10
+ramp_up_seconds = 10
+seconds = 60
+polls_per_vote = 10
+poll_interval_ms = 1000
+
+[capacity]
+start_rps = 50
+step_rps = 50
+max_rps = 800
+step_seconds = 30
+users = 200
+
+[capacity.mix]
+results = 80
+restaurants = 10
+groups = 5
+vote = 5
+
+[limits]
+p99_ms = 1000
+error_percent = 1
+timeout_ms = 10000

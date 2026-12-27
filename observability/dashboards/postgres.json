@@ -28,7 +28,16 @@
     }
   ],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "not_app",
+        "type": "constant",
+        "hide": 2,
+        "skipUrlSync": true,
+        "query": ".*(pg_|current_database|current_schema|datname|slot_name|archived_count|version[(]|generate_series|crypt[(]).*|(SET|BEGIN|COMMIT|ROLLBACK|ANALYZE|VACUUM|CREATE|ALTER|DROP|TRUNCATE|create|alter|drop|SHOW|DISCARD)([^a-z_].*)?|INSERT INTO (app_user|lunch_group|lunch_round|restaurant|menu_item|opening_hours|round_option|vote) [(][^)]*[)][[:space:]]+SELECT.*|UPDATE lunch_round r SET.*|SELECT u[.]email, m[.]group_id.*",
+        "description": "Recognizes queries that are not from the app: monitoring, connection setup, maintenance and test data"
+      }
+    ]
   },
   "panels": [
     {
@@ -1497,8 +1506,8 @@
     },
     {
       "type": "table",
-      "title": "Most expensive queries in the time range",
-      "description": "By total time: a fast query that runs very often can cost more than a slow one. Start at the top.",
+      "title": "Most expensive app queries in the time range",
+      "description": "Only queries that the app sends. By total time: a fast query that runs very often can cost more than a slow one. Start at the top. Total time = Calls × Average.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1513,12 +1522,1346 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Query"
+              "options": "What it does"
             },
             "properties": [
               {
                 "id": "custom.width",
-                "value": 900
+                "value": 450
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT o\\.restaurant_id, o\\.restaurant_name,[\\s\\S]*$/",
+                      "result": {
+                        "text": "Counts the votes for each restaurant in a round",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT u\\.id AS user_id, g\\.id AS group_id[\\s\\S]*FROM lunch_round[\\s\\S]*$/",
+                      "result": {
+                        "text": "Checks that the user belongs to the group of this round",
+                        "index": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT u\\.id AS user_id, g\\.id AS group_id[\\s\\S]*FROM app_user[\\s\\S]*$/",
+                      "result": {
+                        "text": "Checks that the user belongs to this group",
+                        "index": 2
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT g\\.id, g\\.name, g\\.time_zone[\\s\\S]*$/",
+                      "result": {
+                        "text": "Lists the user's groups, with their open round",
+                        "index": 3
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT round_date, title, closes_at[\\s\\S]*$/",
+                      "result": {
+                        "text": "Loads a round: date, title, closing time and winner",
+                        "index": 4
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT r\\.id, r\\.round_date, r\\.title[\\s\\S]*$/",
+                      "result": {
+                        "text": "Lists past rounds and their winners",
+                        "index": 5
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT restaurant_id FROM vote[\\s\\S]*$/",
+                      "result": {
+                        "text": "Finds the restaurant this user voted for",
+                        "index": 6
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*INSERT INTO vote [\\s\\S]*VALUES[\\s\\S]*$/",
+                      "result": {
+                        "text": "Saves a vote, or changes the earlier one",
+                        "index": 7
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT restaurant_name FROM round_option[\\s\\S]*$/",
+                      "result": {
+                        "text": "Checks that the restaurant is part of the round",
+                        "index": 8
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT \\S+ FROM lunch_round\\s+WHERE id = \\S+ AND status = [\\s\\S]*FOR SHARE[\\s\\S]*$/",
+                      "result": {
+                        "text": "Checks that voting is still open",
+                        "index": 9
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT id FROM lunch_round WHERE status = \\S+ AND closes_at[\\s\\S]*$/",
+                      "result": {
+                        "text": "Finds open rounds whose closing time has passed",
+                        "index": 10
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT closes_at FROM lunch_round[\\s\\S]*$/",
+                      "result": {
+                        "text": "Locks a round, so that no more votes come in",
+                        "index": 11
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*UPDATE lunch_round\\s+SET status[\\s\\S]*$/",
+                      "result": {
+                        "text": "Closes the round and saves the winner",
+                        "index": 12
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT id FROM lunch_round\\s+WHERE status = \\S+ AND notifications_queued_at[\\s\\S]*$/",
+                      "result": {
+                        "text": "Finds closed rounds whose members must still be notified",
+                        "index": 13
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT group_id FROM lunch_round[\\s\\S]*$/",
+                      "result": {
+                        "text": "Locks a closed round, so that only one server notifies its members",
+                        "index": 14
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*INSERT INTO notification[\\s\\S]*$/",
+                      "result": {
+                        "text": "Queues a notification for each member of the group",
+                        "index": 15
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*UPDATE lunch_round SET notifications_queued_at[\\s\\S]*$/",
+                      "result": {
+                        "text": "Marks that all notifications of a round are queued",
+                        "index": 16
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT n\\.round_id, n\\.user_id, n\\.attempts[\\s\\S]*$/",
+                      "result": {
+                        "text": "Takes the next notifications that are due to be sent",
+                        "index": 17
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*UPDATE notification[\\s\\S]*$/",
+                      "result": {
+                        "text": "Saves whether a notification was sent",
+                        "index": 18
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT r\\.id AS round_id, g\\.id AS group_id[\\s\\S]*$/",
+                      "result": {
+                        "text": "Lists the results the user was notified of, last 7 days",
+                        "index": 19
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*UPDATE lunch_group SET invite_code[\\s\\S]*$/",
+                      "result": {
+                        "text": "Creates or replaces the invite code of a group",
+                        "index": 20
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT invite_code FROM lunch_group[\\s\\S]*$/",
+                      "result": {
+                        "text": "Reads the invite code of a group",
+                        "index": 21
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT id FROM lunch_group WHERE invite_code[\\s\\S]*$/",
+                      "result": {
+                        "text": "Finds the group that an invite code belongs to",
+                        "index": 22
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*INSERT INTO membership [\\s\\S]*FROM app_user[\\s\\S]*$/",
+                      "result": {
+                        "text": "Adds the user to a group",
+                        "index": 23
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*INSERT INTO payment[\\s\\S]*$/",
+                      "result": {
+                        "text": "Saves a payment; a repeated request is not saved twice",
+                        "index": 24
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT id, amount, currency, created_at FROM payment[\\s\\S]*$/",
+                      "result": {
+                        "text": "Reads the user's payments in a round",
+                        "index": 25
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT \\(SELECT count\\(\\*\\) FROM lunch_round[\\s\\S]*$/",
+                      "result": {
+                        "text": "Counts open rounds and waiting notifications",
+                        "index": 26
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select r1_0\\.id,[\\s\\S]* from round_option[\\s\\S]*$/",
+                      "result": {
+                        "text": "Loads the restaurants offered in a round",
+                        "index": 27
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select oh1_0\\.[\\s\\S]*$/",
+                      "result": {
+                        "text": "Loads the opening hours of restaurants",
+                        "index": 28
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select m1_0\\.restaurant_id,m1_0\\.position[\\s\\S]*$/",
+                      "result": {
+                        "text": "Loads the menus of restaurants",
+                        "index": 29
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select [\\s\\S]* from restaurant [\\s\\S]*$/",
+                      "result": {
+                        "text": "Loads restaurants of a group",
+                        "index": 30
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select [\\s\\S]* from app_user [\\s\\S]*$/",
+                      "result": {
+                        "text": "Loads a user account",
+                        "index": 31
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select [\\s\\S]* from photo [\\s\\S]*$/",
+                      "result": {
+                        "text": "Loads the photos of a round",
+                        "index": 32
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select [\\s\\S]* from lunch_round [\\s\\S]*$/",
+                      "result": {
+                        "text": "Loads a round",
+                        "index": 33
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into app_user [\\s\\S]*$/",
+                      "result": {
+                        "text": "Creates a user account",
+                        "index": 34
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into lunch_group [\\s\\S]*$/",
+                      "result": {
+                        "text": "Creates a group",
+                        "index": 35
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into membership [\\s\\S]*$/",
+                      "result": {
+                        "text": "Adds the user to a group",
+                        "index": 36
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into restaurant [\\s\\S]*$/",
+                      "result": {
+                        "text": "Adds a restaurant to a group",
+                        "index": 37
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into lunch_round [\\s\\S]*$/",
+                      "result": {
+                        "text": "Starts a round",
+                        "index": 38
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into round_option [\\s\\S]*$/",
+                      "result": {
+                        "text": "Copies the group's restaurants into the round",
+                        "index": 39
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into photo [\\s\\S]*$/",
+                      "result": {
+                        "text": "Saves the details of a photo",
+                        "index": 40
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*update restaurant [\\s\\S]*$/",
+                      "result": {
+                        "text": "Changes or removes a restaurant",
+                        "index": 41
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SET LOCAL statement_timeout[\\s\\S]*$/",
+                      "result": {
+                        "text": "Sets a time limit for the queries that follow",
+                        "index": 42
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SET application_name[\\s\\S]*$/",
+                      "result": {
+                        "text": "Tells PostgreSQL the name of the program",
+                        "index": 43
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*(?:BEGIN|COMMIT|ROLLBACK)[\\s\\S]*$/",
+                      "result": {
+                        "text": "Starts or ends a transaction",
+                        "index": 44
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*(?:ANALYZE|VACUUM)[\\s\\S]*$/",
+                      "result": {
+                        "text": "Updates table statistics, or cleans up old rows",
+                        "index": 45
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*(?:CREATE|ALTER|DROP|create|alter|drop) [\\s\\S]*$/",
+                      "result": {
+                        "text": "Creates or changes a table, index or extension",
+                        "index": 46
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*(?:INSERT INTO (?:app_user|lunch_group|lunch_round|restaurant|menu_item|opening_hours|round_option|vote|membership) \\([^)]*\\)\\s+SELECT|TRUNCATE|UPDATE lunch_round r SET)[\\s\\S]*$/",
+                      "result": {
+                        "text": "Load test: prepares the test data",
+                        "index": 47
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+current_database\\(\\) datname,[\\s\\S]*seq_scan[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: rows read and written per table",
+                        "index": 48
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+current_database\\(\\) datname,[\\s\\S]*heap_blks_read[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: disk and memory reads per table",
+                        "index": 49
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT name, setting[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: PostgreSQL settings",
+                        "index": 50
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT pg_database_size[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: size of each database",
+                        "index": 51
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+pg_get_userbyid[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: the numbers in these query tables",
+                        "index": 52
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+pg_database\\.datname as datname,\\s+tmp\\.mode[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: number of locks",
+                        "index": 53
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+pg_database\\.datname,\\s+tmp\\.state[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: connections by state",
+                        "index": 54
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT datid,datname,numbackends[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: totals per database",
+                        "index": 55
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+COUNT\\(\\*\\) AS segments[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: size of the write-ahead log",
+                        "index": 56
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+COUNT\\(\\*\\) as transactions[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: transactions that run for a long time",
+                        "index": 57
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+(?:application_name,\\s+client_addr|slot_name)[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: copies of the database (replication)",
+                        "index": 58
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT \\* FROM pg_stat_database_conflicts[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: queries cancelled on replicas",
+                        "index": 59
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+archived_count[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: archiving of the write-ahead log",
+                        "index": 60
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+d\\.datname,\\s+COALESCE[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: progress of table cleanups",
+                        "index": 61
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT pg_roles\\.rolname[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: connection limits of users",
+                        "index": 62
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT (?:version\\(\\)|current_database\\(\\), to_regproc)[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: version and name of the database",
+                        "index": 63
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^[\\s\\S]*$/",
+                      "result": {
+                        "text": "(no description yet)",
+                        "index": 64
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "When it runs"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 430
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT o\\.restaurant_id, o\\.restaurant_name,[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member views a round (at most once a second)",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT u\\.id AS user_id, g\\.id AS group_id[\\s\\S]*FROM lunch_round[\\s\\S]*$/",
+                      "result": {
+                        "text": "Before every request about a round: view, vote, pay, photos",
+                        "index": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT u\\.id AS user_id, g\\.id AS group_id[\\s\\S]*FROM app_user[\\s\\S]*$/",
+                      "result": {
+                        "text": "Before every request about a group",
+                        "index": 2
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT g\\.id, g\\.name, g\\.time_zone[\\s\\S]*$/",
+                      "result": {
+                        "text": "A user opens the list of groups",
+                        "index": 3
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT round_date, title, closes_at[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member views a round (at most once a second)",
+                        "index": 4
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT r\\.id, r\\.round_date, r\\.title[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member opens the history of a group",
+                        "index": 5
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT restaurant_id FROM vote[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member opens or refreshes a round",
+                        "index": 6
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*INSERT INTO vote [\\s\\S]*VALUES[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member votes",
+                        "index": 7
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT restaurant_name FROM round_option[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member votes (before saving)",
+                        "index": 8
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT \\S+ FROM lunch_round\\s+WHERE id = \\S+ AND status = [\\s\\S]*FOR SHARE[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member votes (before saving)",
+                        "index": 9
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT id FROM lunch_round WHERE status = \\S+ AND closes_at[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every second, in the background",
+                        "index": 10
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT closes_at FROM lunch_round[\\s\\S]*$/",
+                      "result": {
+                        "text": "A round closes",
+                        "index": 11
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*UPDATE lunch_round\\s+SET status[\\s\\S]*$/",
+                      "result": {
+                        "text": "A round closes",
+                        "index": 12
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT id FROM lunch_round\\s+WHERE status = \\S+ AND notifications_queued_at[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every second, in the background",
+                        "index": 13
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT group_id FROM lunch_round[\\s\\S]*$/",
+                      "result": {
+                        "text": "After a round closes",
+                        "index": 14
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*INSERT INTO notification[\\s\\S]*$/",
+                      "result": {
+                        "text": "After a round closes",
+                        "index": 15
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*UPDATE lunch_round SET notifications_queued_at[\\s\\S]*$/",
+                      "result": {
+                        "text": "After a round closes",
+                        "index": 16
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT n\\.round_id, n\\.user_id, n\\.attempts[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every second, in the background",
+                        "index": 17
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*UPDATE notification[\\s\\S]*$/",
+                      "result": {
+                        "text": "After each attempt to send",
+                        "index": 18
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT r\\.id AS round_id, g\\.id AS group_id[\\s\\S]*$/",
+                      "result": {
+                        "text": "A user opens the notifications",
+                        "index": 19
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*UPDATE lunch_group SET invite_code[\\s\\S]*$/",
+                      "result": {
+                        "text": "The owner asks for an invite link",
+                        "index": 20
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT invite_code FROM lunch_group[\\s\\S]*$/",
+                      "result": {
+                        "text": "The owner asks for an invite link",
+                        "index": 21
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT id FROM lunch_group WHERE invite_code[\\s\\S]*$/",
+                      "result": {
+                        "text": "A user opens an invite link to join",
+                        "index": 22
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*INSERT INTO membership [\\s\\S]*FROM app_user[\\s\\S]*$/",
+                      "result": {
+                        "text": "A user joins with an invite link",
+                        "index": 23
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*INSERT INTO payment[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member pays",
+                        "index": 24
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT id, amount, currency, created_at FROM payment[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member pays, or opens the payments",
+                        "index": 25
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT \\(SELECT count\\(\\*\\) FROM lunch_round[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for the Business dashboard",
+                        "index": 26
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select r1_0\\.id,[\\s\\S]* from round_option[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member opens the restaurant details of a round",
+                        "index": 27
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select oh1_0\\.[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member opens the restaurant details",
+                        "index": 28
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select m1_0\\.restaurant_id,m1_0\\.position[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member opens the restaurant details",
+                        "index": 29
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select [\\s\\S]* from restaurant [\\s\\S]*$/",
+                      "result": {
+                        "text": "A member opens a group's restaurants, or the owner starts a round",
+                        "index": 30
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select [\\s\\S]* from app_user [\\s\\S]*$/",
+                      "result": {
+                        "text": "Login, and wherever an account is needed",
+                        "index": 31
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select [\\s\\S]* from photo [\\s\\S]*$/",
+                      "result": {
+                        "text": "A member opens the photos",
+                        "index": 32
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select [\\s\\S]* from lunch_round [\\s\\S]*$/",
+                      "result": {
+                        "text": "The owner starts a round (only one per day)",
+                        "index": 33
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into app_user [\\s\\S]*$/",
+                      "result": {
+                        "text": "Someone signs up",
+                        "index": 34
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into lunch_group [\\s\\S]*$/",
+                      "result": {
+                        "text": "A user creates a group",
+                        "index": 35
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into membership [\\s\\S]*$/",
+                      "result": {
+                        "text": "A user creates a group",
+                        "index": 36
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into restaurant [\\s\\S]*$/",
+                      "result": {
+                        "text": "Someone adds a restaurant",
+                        "index": 37
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into lunch_round [\\s\\S]*$/",
+                      "result": {
+                        "text": "The owner starts a round",
+                        "index": 38
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into round_option [\\s\\S]*$/",
+                      "result": {
+                        "text": "The owner starts a round",
+                        "index": 39
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into photo [\\s\\S]*$/",
+                      "result": {
+                        "text": "A member uploads a photo",
+                        "index": 40
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*update restaurant [\\s\\S]*$/",
+                      "result": {
+                        "text": "Someone edits a group's restaurants",
+                        "index": 41
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SET LOCAL statement_timeout[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member opens the restaurant details",
+                        "index": 42
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SET application_name[\\s\\S]*$/",
+                      "result": {
+                        "text": "A program opens a database connection",
+                        "index": 43
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*(?:BEGIN|COMMIT|ROLLBACK)[\\s\\S]*$/",
+                      "result": {
+                        "text": "Around queries that belong together",
+                        "index": 44
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*(?:ANALYZE|VACUUM)[\\s\\S]*$/",
+                      "result": {
+                        "text": "Maintenance, or after loading test data",
+                        "index": 45
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*(?:CREATE|ALTER|DROP|create|alter|drop) [\\s\\S]*$/",
+                      "result": {
+                        "text": "The app or database starts for the first time",
+                        "index": 46
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*(?:INSERT INTO (?:app_user|lunch_group|lunch_round|restaurant|menu_item|opening_hours|round_option|vote|membership) \\([^)]*\\)\\s+SELECT|TRUNCATE|UPDATE lunch_round r SET)[\\s\\S]*$/",
+                      "result": {
+                        "text": "Before a load test",
+                        "index": 47
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+current_database\\(\\) datname,[\\s\\S]*seq_scan[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 48
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+current_database\\(\\) datname,[\\s\\S]*heap_blks_read[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 49
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT name, setting[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 50
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT pg_database_size[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 51
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+pg_get_userbyid[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 52
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+pg_database\\.datname as datname,\\s+tmp\\.mode[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 53
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+pg_database\\.datname,\\s+tmp\\.state[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 54
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT datid,datname,numbackends[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 55
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+COUNT\\(\\*\\) AS segments[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 56
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+COUNT\\(\\*\\) as transactions[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 57
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+(?:application_name,\\s+client_addr|slot_name)[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 58
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT \\* FROM pg_stat_database_conflicts[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 59
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+archived_count[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 60
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+d\\.datname,\\s+COALESCE[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 61
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT pg_roles\\.rolname[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 62
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT (?:version\\(\\)|current_database\\(\\), to_regproc)[\\s\\S]*$/",
+                      "result": {
+                        "text": "The metrics exporter connects",
+                        "index": 63
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^[\\s\\S]*$/",
+                      "result": {
+                        "text": "-",
+                        "index": 64
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Query"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 250
               }
             ]
           },
@@ -1553,6 +2896,10 @@
               {
                 "id": "min",
                 "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 150
               }
             ]
           },
@@ -1569,6 +2916,10 @@
               {
                 "id": "decimals",
                 "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 80
               }
             ]
           },
@@ -1585,6 +2936,10 @@
               {
                 "id": "decimals",
                 "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 80
               }
             ]
           }
@@ -1613,25 +2968,29 @@
               "queryid": true
             },
             "indexByName": {
-              "query": 0,
-              "Value #A": 1,
-              "Value #B": 2,
-              "Value #C": 3,
-              "Value #D": 4
+              "about": 0,
+              "when": 1,
+              "Value #A": 2,
+              "Value #B": 3,
+              "Value #C": 4,
+              "Value #D": 5,
+              "query": 6
             },
             "renameByName": {
+              "about": "What it does",
               "Value #A": "Total time",
               "Value #B": "Average",
               "Value #C": "Calls",
               "Value #D": "Rows",
-              "query": "Query"
+              "query": "Query",
+              "when": "When it runs"
             }
           }
         }
       ],
       "targets": [
         {
-          "expr": "(sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) and on (queryid) topk(15, sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])))) * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id{job=\"postgres\"})",
+          "expr": "label_replace(label_replace((sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) and on (queryid) topk(15, (sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) > 0) and on (queryid) last_over_time(pg_stat_statements_query_id{job=\"postgres\", query!~\"$not_app\"}[$__range]))) * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id{job=\"postgres\"}), \"about\", \"$1\", \"query\", \"(.*)\"), \"when\", \"$1\", \"query\", \"(.*)\")",
           "instant": true,
           "range": false,
           "format": "table",
@@ -1643,7 +3002,7 @@
           }
         },
         {
-          "expr": "(sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) / (sum by (queryid) (increase(pg_stat_statements_calls_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) > 0) and on (queryid) topk(15, sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])))) * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id{job=\"postgres\"})",
+          "expr": "(sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) / (sum by (queryid) (increase(pg_stat_statements_calls_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) > 0) and on (queryid) topk(15, (sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) > 0) and on (queryid) last_over_time(pg_stat_statements_query_id{job=\"postgres\", query!~\"$not_app\"}[$__range]))) * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id{job=\"postgres\"})",
           "instant": true,
           "range": false,
           "format": "table",
@@ -1655,7 +3014,7 @@
           }
         },
         {
-          "expr": "(sum by (queryid) (increase(pg_stat_statements_calls_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) and on (queryid) topk(15, sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])))) * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id{job=\"postgres\"})",
+          "expr": "(sum by (queryid) (increase(pg_stat_statements_calls_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) and on (queryid) topk(15, (sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) > 0) and on (queryid) last_over_time(pg_stat_statements_query_id{job=\"postgres\", query!~\"$not_app\"}[$__range]))) * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id{job=\"postgres\"})",
           "instant": true,
           "range": false,
           "format": "table",
@@ -1667,7 +3026,7 @@
           }
         },
         {
-          "expr": "(sum by (queryid) (increase(pg_stat_statements_rows_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) and on (queryid) topk(15, sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])))) * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id{job=\"postgres\"})",
+          "expr": "(sum by (queryid) (increase(pg_stat_statements_rows_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) and on (queryid) topk(15, (sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) > 0) and on (queryid) last_over_time(pg_stat_statements_query_id{job=\"postgres\", query!~\"$not_app\"}[$__range]))) * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id{job=\"postgres\"})",
           "instant": true,
           "range": false,
           "format": "table",
@@ -1689,15 +3048,15 @@
     },
     {
       "type": "timeseries",
-      "title": "Time spent per second, top 5 queries",
-      "description": "1 s per second is one connection that is busy all the time.",
+      "title": "How busy each app query keeps the database, top 5 queries",
+      "description": "Calls per second × average time. 100% = one connection does nothing else than run this query. 5% = it is busy for 3 seconds of every minute. Several connections can run the same query at once, so it can go above 100%: 300% = three busy connections. This is not how long one call takes; see Average in the table above.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "s",
+          "unit": "percentunit",
           "min": 0,
           "custom": {
             "fillOpacity": 8,
@@ -1707,7 +3066,8 @@
           },
           "color": {
             "mode": "palette-classic"
-          }
+          },
+          "decimals": 1
         },
         "overrides": []
       },
@@ -1718,7 +3078,9 @@
           "calcs": [
             "lastNotNull",
             "max"
-          ]
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
         },
         "tooltip": {
           "mode": "multi",
@@ -1727,7 +3089,7 @@
       },
       "targets": [
         {
-          "expr": "topk(5, sum by (queryid) (rate(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__rate_interval]))) * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id{job=\"postgres\"})",
+          "expr": "(sum by (queryid) (rate(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__rate_interval])) and on (queryid) topk(5, sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range] @ end())) and on (queryid) last_over_time(pg_stat_statements_query_id{job=\"postgres\", query!~\"$not_app\"}[$__range] @ end()))) * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id{job=\"postgres\"})",
           "legendFormat": "{{query}}",
           "refId": "A",
           "datasource": {
@@ -1743,7 +3105,1999 @@
         "w": 24,
         "h": 10
       },
-      "id": 23
+      "id": 23,
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT o\\.restaurant_id, o\\.restaurant_name,[\\s\\S]*$/",
+            "renamePattern": "Counts the votes for each restaurant in a round"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT u\\.id AS user_id, g\\.id AS group_id[\\s\\S]*FROM lunch_round[\\s\\S]*$/",
+            "renamePattern": "Checks that the user belongs to the group of this round"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT u\\.id AS user_id, g\\.id AS group_id[\\s\\S]*FROM app_user[\\s\\S]*$/",
+            "renamePattern": "Checks that the user belongs to this group"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT g\\.id, g\\.name, g\\.time_zone[\\s\\S]*$/",
+            "renamePattern": "Lists the user's groups, with their open round"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT round_date, title, closes_at[\\s\\S]*$/",
+            "renamePattern": "Loads a round: date, title, closing time and winner"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT r\\.id, r\\.round_date, r\\.title[\\s\\S]*$/",
+            "renamePattern": "Lists past rounds and their winners"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT restaurant_id FROM vote[\\s\\S]*$/",
+            "renamePattern": "Finds the restaurant this user voted for"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*INSERT INTO vote [\\s\\S]*VALUES[\\s\\S]*$/",
+            "renamePattern": "Saves a vote, or changes the earlier one"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT restaurant_name FROM round_option[\\s\\S]*$/",
+            "renamePattern": "Checks that the restaurant is part of the round"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT \\S+ FROM lunch_round\\s+WHERE id = \\S+ AND status = [\\s\\S]*FOR SHARE[\\s\\S]*$/",
+            "renamePattern": "Checks that voting is still open"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT id FROM lunch_round WHERE status = \\S+ AND closes_at[\\s\\S]*$/",
+            "renamePattern": "Finds open rounds whose closing time has passed"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT closes_at FROM lunch_round[\\s\\S]*$/",
+            "renamePattern": "Locks a round, so that no more votes come in"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*UPDATE lunch_round\\s+SET status[\\s\\S]*$/",
+            "renamePattern": "Closes the round and saves the winner"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT id FROM lunch_round\\s+WHERE status = \\S+ AND notifications_queued_at[\\s\\S]*$/",
+            "renamePattern": "Finds closed rounds whose members must still be notified"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT group_id FROM lunch_round[\\s\\S]*$/",
+            "renamePattern": "Locks a closed round, so that only one server notifies its members"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*INSERT INTO notification[\\s\\S]*$/",
+            "renamePattern": "Queues a notification for each member of the group"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*UPDATE lunch_round SET notifications_queued_at[\\s\\S]*$/",
+            "renamePattern": "Marks that all notifications of a round are queued"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT n\\.round_id, n\\.user_id, n\\.attempts[\\s\\S]*$/",
+            "renamePattern": "Takes the next notifications that are due to be sent"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*UPDATE notification[\\s\\S]*$/",
+            "renamePattern": "Saves whether a notification was sent"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT r\\.id AS round_id, g\\.id AS group_id[\\s\\S]*$/",
+            "renamePattern": "Lists the results the user was notified of, last 7 days"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*UPDATE lunch_group SET invite_code[\\s\\S]*$/",
+            "renamePattern": "Creates or replaces the invite code of a group"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT invite_code FROM lunch_group[\\s\\S]*$/",
+            "renamePattern": "Reads the invite code of a group"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT id FROM lunch_group WHERE invite_code[\\s\\S]*$/",
+            "renamePattern": "Finds the group that an invite code belongs to"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*INSERT INTO membership [\\s\\S]*FROM app_user[\\s\\S]*$/",
+            "renamePattern": "Adds the user to a group"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*INSERT INTO payment[\\s\\S]*$/",
+            "renamePattern": "Saves a payment; a repeated request is not saved twice"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT id, amount, currency, created_at FROM payment[\\s\\S]*$/",
+            "renamePattern": "Reads the user's payments in a round"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT \\(SELECT count\\(\\*\\) FROM lunch_round[\\s\\S]*$/",
+            "renamePattern": "Counts open rounds and waiting notifications"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*select r1_0\\.id,[\\s\\S]* from round_option[\\s\\S]*$/",
+            "renamePattern": "Loads the restaurants offered in a round"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*select oh1_0\\.[\\s\\S]*$/",
+            "renamePattern": "Loads the opening hours of restaurants"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*select m1_0\\.restaurant_id,m1_0\\.position[\\s\\S]*$/",
+            "renamePattern": "Loads the menus of restaurants"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*select [\\s\\S]* from restaurant [\\s\\S]*$/",
+            "renamePattern": "Loads restaurants of a group"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*select [\\s\\S]* from app_user [\\s\\S]*$/",
+            "renamePattern": "Loads a user account"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*select [\\s\\S]* from photo [\\s\\S]*$/",
+            "renamePattern": "Loads the photos of a round"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*select [\\s\\S]* from lunch_round [\\s\\S]*$/",
+            "renamePattern": "Loads a round"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*insert into app_user [\\s\\S]*$/",
+            "renamePattern": "Creates a user account"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*insert into lunch_group [\\s\\S]*$/",
+            "renamePattern": "Creates a group"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*insert into membership [\\s\\S]*$/",
+            "renamePattern": "Adds the user to a group"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*insert into restaurant [\\s\\S]*$/",
+            "renamePattern": "Adds a restaurant to a group"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*insert into lunch_round [\\s\\S]*$/",
+            "renamePattern": "Starts a round"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*insert into round_option [\\s\\S]*$/",
+            "renamePattern": "Copies the group's restaurants into the round"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*insert into photo [\\s\\S]*$/",
+            "renamePattern": "Saves the details of a photo"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*update restaurant [\\s\\S]*$/",
+            "renamePattern": "Changes or removes a restaurant"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SET LOCAL statement_timeout[\\s\\S]*$/",
+            "renamePattern": "Sets a time limit for the queries that follow"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SET application_name[\\s\\S]*$/",
+            "renamePattern": "Tells PostgreSQL the name of the program"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*(?:BEGIN|COMMIT|ROLLBACK)[\\s\\S]*$/",
+            "renamePattern": "Starts or ends a transaction"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*(?:ANALYZE|VACUUM)[\\s\\S]*$/",
+            "renamePattern": "Updates table statistics, or cleans up old rows"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*(?:CREATE|ALTER|DROP|create|alter|drop) [\\s\\S]*$/",
+            "renamePattern": "Creates or changes a table, index or extension"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*(?:INSERT INTO (?:app_user|lunch_group|lunch_round|restaurant|menu_item|opening_hours|round_option|vote|membership) \\([^)]*\\)\\s+SELECT|TRUNCATE|UPDATE lunch_round r SET)[\\s\\S]*$/",
+            "renamePattern": "Load test: prepares the test data"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT\\s+current_database\\(\\) datname,[\\s\\S]*seq_scan[\\s\\S]*$/",
+            "renamePattern": "Monitoring: rows read and written per table"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT\\s+current_database\\(\\) datname,[\\s\\S]*heap_blks_read[\\s\\S]*$/",
+            "renamePattern": "Monitoring: disk and memory reads per table"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT name, setting[\\s\\S]*$/",
+            "renamePattern": "Monitoring: PostgreSQL settings"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT pg_database_size[\\s\\S]*$/",
+            "renamePattern": "Monitoring: size of each database"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT\\s+pg_get_userbyid[\\s\\S]*$/",
+            "renamePattern": "Monitoring: the numbers in these query tables"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT\\s+pg_database\\.datname as datname,\\s+tmp\\.mode[\\s\\S]*$/",
+            "renamePattern": "Monitoring: number of locks"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT\\s+pg_database\\.datname,\\s+tmp\\.state[\\s\\S]*$/",
+            "renamePattern": "Monitoring: connections by state"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT datid,datname,numbackends[\\s\\S]*$/",
+            "renamePattern": "Monitoring: totals per database"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT\\s+COUNT\\(\\*\\) AS segments[\\s\\S]*$/",
+            "renamePattern": "Monitoring: size of the write-ahead log"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT\\s+COUNT\\(\\*\\) as transactions[\\s\\S]*$/",
+            "renamePattern": "Monitoring: transactions that run for a long time"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT\\s+(?:application_name,\\s+client_addr|slot_name)[\\s\\S]*$/",
+            "renamePattern": "Monitoring: copies of the database (replication)"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT \\* FROM pg_stat_database_conflicts[\\s\\S]*$/",
+            "renamePattern": "Monitoring: queries cancelled on replicas"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT\\s+archived_count[\\s\\S]*$/",
+            "renamePattern": "Monitoring: archiving of the write-ahead log"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT\\s+d\\.datname,\\s+COALESCE[\\s\\S]*$/",
+            "renamePattern": "Monitoring: progress of table cleanups"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT pg_roles\\.rolname[\\s\\S]*$/",
+            "renamePattern": "Monitoring: connection limits of users"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "/^\\s*SELECT (?:version\\(\\)|current_database\\(\\), to_regproc)[\\s\\S]*$/",
+            "renamePattern": "Monitoring: version and name of the database"
+          }
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Other queries: monitoring, connection setup and maintenance",
+      "description": "Not queries of the app. \"Monitoring\" collects the numbers for these dashboards. \"Connection setup\" runs whenever a program opens a connection. Usually nothing to improve here.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "What it does"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 450
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT o\\.restaurant_id, o\\.restaurant_name,[\\s\\S]*$/",
+                      "result": {
+                        "text": "Counts the votes for each restaurant in a round",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT u\\.id AS user_id, g\\.id AS group_id[\\s\\S]*FROM lunch_round[\\s\\S]*$/",
+                      "result": {
+                        "text": "Checks that the user belongs to the group of this round",
+                        "index": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT u\\.id AS user_id, g\\.id AS group_id[\\s\\S]*FROM app_user[\\s\\S]*$/",
+                      "result": {
+                        "text": "Checks that the user belongs to this group",
+                        "index": 2
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT g\\.id, g\\.name, g\\.time_zone[\\s\\S]*$/",
+                      "result": {
+                        "text": "Lists the user's groups, with their open round",
+                        "index": 3
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT round_date, title, closes_at[\\s\\S]*$/",
+                      "result": {
+                        "text": "Loads a round: date, title, closing time and winner",
+                        "index": 4
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT r\\.id, r\\.round_date, r\\.title[\\s\\S]*$/",
+                      "result": {
+                        "text": "Lists past rounds and their winners",
+                        "index": 5
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT restaurant_id FROM vote[\\s\\S]*$/",
+                      "result": {
+                        "text": "Finds the restaurant this user voted for",
+                        "index": 6
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*INSERT INTO vote [\\s\\S]*VALUES[\\s\\S]*$/",
+                      "result": {
+                        "text": "Saves a vote, or changes the earlier one",
+                        "index": 7
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT restaurant_name FROM round_option[\\s\\S]*$/",
+                      "result": {
+                        "text": "Checks that the restaurant is part of the round",
+                        "index": 8
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT \\S+ FROM lunch_round\\s+WHERE id = \\S+ AND status = [\\s\\S]*FOR SHARE[\\s\\S]*$/",
+                      "result": {
+                        "text": "Checks that voting is still open",
+                        "index": 9
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT id FROM lunch_round WHERE status = \\S+ AND closes_at[\\s\\S]*$/",
+                      "result": {
+                        "text": "Finds open rounds whose closing time has passed",
+                        "index": 10
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT closes_at FROM lunch_round[\\s\\S]*$/",
+                      "result": {
+                        "text": "Locks a round, so that no more votes come in",
+                        "index": 11
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*UPDATE lunch_round\\s+SET status[\\s\\S]*$/",
+                      "result": {
+                        "text": "Closes the round and saves the winner",
+                        "index": 12
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT id FROM lunch_round\\s+WHERE status = \\S+ AND notifications_queued_at[\\s\\S]*$/",
+                      "result": {
+                        "text": "Finds closed rounds whose members must still be notified",
+                        "index": 13
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT group_id FROM lunch_round[\\s\\S]*$/",
+                      "result": {
+                        "text": "Locks a closed round, so that only one server notifies its members",
+                        "index": 14
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*INSERT INTO notification[\\s\\S]*$/",
+                      "result": {
+                        "text": "Queues a notification for each member of the group",
+                        "index": 15
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*UPDATE lunch_round SET notifications_queued_at[\\s\\S]*$/",
+                      "result": {
+                        "text": "Marks that all notifications of a round are queued",
+                        "index": 16
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT n\\.round_id, n\\.user_id, n\\.attempts[\\s\\S]*$/",
+                      "result": {
+                        "text": "Takes the next notifications that are due to be sent",
+                        "index": 17
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*UPDATE notification[\\s\\S]*$/",
+                      "result": {
+                        "text": "Saves whether a notification was sent",
+                        "index": 18
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT r\\.id AS round_id, g\\.id AS group_id[\\s\\S]*$/",
+                      "result": {
+                        "text": "Lists the results the user was notified of, last 7 days",
+                        "index": 19
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*UPDATE lunch_group SET invite_code[\\s\\S]*$/",
+                      "result": {
+                        "text": "Creates or replaces the invite code of a group",
+                        "index": 20
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT invite_code FROM lunch_group[\\s\\S]*$/",
+                      "result": {
+                        "text": "Reads the invite code of a group",
+                        "index": 21
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT id FROM lunch_group WHERE invite_code[\\s\\S]*$/",
+                      "result": {
+                        "text": "Finds the group that an invite code belongs to",
+                        "index": 22
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*INSERT INTO membership [\\s\\S]*FROM app_user[\\s\\S]*$/",
+                      "result": {
+                        "text": "Adds the user to a group",
+                        "index": 23
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*INSERT INTO payment[\\s\\S]*$/",
+                      "result": {
+                        "text": "Saves a payment; a repeated request is not saved twice",
+                        "index": 24
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT id, amount, currency, created_at FROM payment[\\s\\S]*$/",
+                      "result": {
+                        "text": "Reads the user's payments in a round",
+                        "index": 25
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT \\(SELECT count\\(\\*\\) FROM lunch_round[\\s\\S]*$/",
+                      "result": {
+                        "text": "Counts open rounds and waiting notifications",
+                        "index": 26
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select r1_0\\.id,[\\s\\S]* from round_option[\\s\\S]*$/",
+                      "result": {
+                        "text": "Loads the restaurants offered in a round",
+                        "index": 27
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select oh1_0\\.[\\s\\S]*$/",
+                      "result": {
+                        "text": "Loads the opening hours of restaurants",
+                        "index": 28
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select m1_0\\.restaurant_id,m1_0\\.position[\\s\\S]*$/",
+                      "result": {
+                        "text": "Loads the menus of restaurants",
+                        "index": 29
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select [\\s\\S]* from restaurant [\\s\\S]*$/",
+                      "result": {
+                        "text": "Loads restaurants of a group",
+                        "index": 30
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select [\\s\\S]* from app_user [\\s\\S]*$/",
+                      "result": {
+                        "text": "Loads a user account",
+                        "index": 31
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select [\\s\\S]* from photo [\\s\\S]*$/",
+                      "result": {
+                        "text": "Loads the photos of a round",
+                        "index": 32
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select [\\s\\S]* from lunch_round [\\s\\S]*$/",
+                      "result": {
+                        "text": "Loads a round",
+                        "index": 33
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into app_user [\\s\\S]*$/",
+                      "result": {
+                        "text": "Creates a user account",
+                        "index": 34
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into lunch_group [\\s\\S]*$/",
+                      "result": {
+                        "text": "Creates a group",
+                        "index": 35
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into membership [\\s\\S]*$/",
+                      "result": {
+                        "text": "Adds the user to a group",
+                        "index": 36
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into restaurant [\\s\\S]*$/",
+                      "result": {
+                        "text": "Adds a restaurant to a group",
+                        "index": 37
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into lunch_round [\\s\\S]*$/",
+                      "result": {
+                        "text": "Starts a round",
+                        "index": 38
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into round_option [\\s\\S]*$/",
+                      "result": {
+                        "text": "Copies the group's restaurants into the round",
+                        "index": 39
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into photo [\\s\\S]*$/",
+                      "result": {
+                        "text": "Saves the details of a photo",
+                        "index": 40
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*update restaurant [\\s\\S]*$/",
+                      "result": {
+                        "text": "Changes or removes a restaurant",
+                        "index": 41
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SET LOCAL statement_timeout[\\s\\S]*$/",
+                      "result": {
+                        "text": "Sets a time limit for the queries that follow",
+                        "index": 42
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SET application_name[\\s\\S]*$/",
+                      "result": {
+                        "text": "Tells PostgreSQL the name of the program",
+                        "index": 43
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*(?:BEGIN|COMMIT|ROLLBACK)[\\s\\S]*$/",
+                      "result": {
+                        "text": "Starts or ends a transaction",
+                        "index": 44
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*(?:ANALYZE|VACUUM)[\\s\\S]*$/",
+                      "result": {
+                        "text": "Updates table statistics, or cleans up old rows",
+                        "index": 45
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*(?:CREATE|ALTER|DROP|create|alter|drop) [\\s\\S]*$/",
+                      "result": {
+                        "text": "Creates or changes a table, index or extension",
+                        "index": 46
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*(?:INSERT INTO (?:app_user|lunch_group|lunch_round|restaurant|menu_item|opening_hours|round_option|vote|membership) \\([^)]*\\)\\s+SELECT|TRUNCATE|UPDATE lunch_round r SET)[\\s\\S]*$/",
+                      "result": {
+                        "text": "Load test: prepares the test data",
+                        "index": 47
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+current_database\\(\\) datname,[\\s\\S]*seq_scan[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: rows read and written per table",
+                        "index": 48
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+current_database\\(\\) datname,[\\s\\S]*heap_blks_read[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: disk and memory reads per table",
+                        "index": 49
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT name, setting[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: PostgreSQL settings",
+                        "index": 50
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT pg_database_size[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: size of each database",
+                        "index": 51
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+pg_get_userbyid[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: the numbers in these query tables",
+                        "index": 52
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+pg_database\\.datname as datname,\\s+tmp\\.mode[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: number of locks",
+                        "index": 53
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+pg_database\\.datname,\\s+tmp\\.state[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: connections by state",
+                        "index": 54
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT datid,datname,numbackends[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: totals per database",
+                        "index": 55
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+COUNT\\(\\*\\) AS segments[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: size of the write-ahead log",
+                        "index": 56
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+COUNT\\(\\*\\) as transactions[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: transactions that run for a long time",
+                        "index": 57
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+(?:application_name,\\s+client_addr|slot_name)[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: copies of the database (replication)",
+                        "index": 58
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT \\* FROM pg_stat_database_conflicts[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: queries cancelled on replicas",
+                        "index": 59
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+archived_count[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: archiving of the write-ahead log",
+                        "index": 60
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+d\\.datname,\\s+COALESCE[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: progress of table cleanups",
+                        "index": 61
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT pg_roles\\.rolname[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: connection limits of users",
+                        "index": 62
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT (?:version\\(\\)|current_database\\(\\), to_regproc)[\\s\\S]*$/",
+                      "result": {
+                        "text": "Monitoring: version and name of the database",
+                        "index": 63
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^[\\s\\S]*$/",
+                      "result": {
+                        "text": "(no description yet)",
+                        "index": 64
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "When it runs"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 430
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT o\\.restaurant_id, o\\.restaurant_name,[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member views a round (at most once a second)",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT u\\.id AS user_id, g\\.id AS group_id[\\s\\S]*FROM lunch_round[\\s\\S]*$/",
+                      "result": {
+                        "text": "Before every request about a round: view, vote, pay, photos",
+                        "index": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT u\\.id AS user_id, g\\.id AS group_id[\\s\\S]*FROM app_user[\\s\\S]*$/",
+                      "result": {
+                        "text": "Before every request about a group",
+                        "index": 2
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT g\\.id, g\\.name, g\\.time_zone[\\s\\S]*$/",
+                      "result": {
+                        "text": "A user opens the list of groups",
+                        "index": 3
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT round_date, title, closes_at[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member views a round (at most once a second)",
+                        "index": 4
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT r\\.id, r\\.round_date, r\\.title[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member opens the history of a group",
+                        "index": 5
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT restaurant_id FROM vote[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member opens or refreshes a round",
+                        "index": 6
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*INSERT INTO vote [\\s\\S]*VALUES[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member votes",
+                        "index": 7
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT restaurant_name FROM round_option[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member votes (before saving)",
+                        "index": 8
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT \\S+ FROM lunch_round\\s+WHERE id = \\S+ AND status = [\\s\\S]*FOR SHARE[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member votes (before saving)",
+                        "index": 9
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT id FROM lunch_round WHERE status = \\S+ AND closes_at[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every second, in the background",
+                        "index": 10
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT closes_at FROM lunch_round[\\s\\S]*$/",
+                      "result": {
+                        "text": "A round closes",
+                        "index": 11
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*UPDATE lunch_round\\s+SET status[\\s\\S]*$/",
+                      "result": {
+                        "text": "A round closes",
+                        "index": 12
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT id FROM lunch_round\\s+WHERE status = \\S+ AND notifications_queued_at[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every second, in the background",
+                        "index": 13
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT group_id FROM lunch_round[\\s\\S]*$/",
+                      "result": {
+                        "text": "After a round closes",
+                        "index": 14
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*INSERT INTO notification[\\s\\S]*$/",
+                      "result": {
+                        "text": "After a round closes",
+                        "index": 15
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*UPDATE lunch_round SET notifications_queued_at[\\s\\S]*$/",
+                      "result": {
+                        "text": "After a round closes",
+                        "index": 16
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT n\\.round_id, n\\.user_id, n\\.attempts[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every second, in the background",
+                        "index": 17
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*UPDATE notification[\\s\\S]*$/",
+                      "result": {
+                        "text": "After each attempt to send",
+                        "index": 18
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT r\\.id AS round_id, g\\.id AS group_id[\\s\\S]*$/",
+                      "result": {
+                        "text": "A user opens the notifications",
+                        "index": 19
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*UPDATE lunch_group SET invite_code[\\s\\S]*$/",
+                      "result": {
+                        "text": "The owner asks for an invite link",
+                        "index": 20
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT invite_code FROM lunch_group[\\s\\S]*$/",
+                      "result": {
+                        "text": "The owner asks for an invite link",
+                        "index": 21
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT id FROM lunch_group WHERE invite_code[\\s\\S]*$/",
+                      "result": {
+                        "text": "A user opens an invite link to join",
+                        "index": 22
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*INSERT INTO membership [\\s\\S]*FROM app_user[\\s\\S]*$/",
+                      "result": {
+                        "text": "A user joins with an invite link",
+                        "index": 23
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*INSERT INTO payment[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member pays",
+                        "index": 24
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT id, amount, currency, created_at FROM payment[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member pays, or opens the payments",
+                        "index": 25
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT \\(SELECT count\\(\\*\\) FROM lunch_round[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for the Business dashboard",
+                        "index": 26
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select r1_0\\.id,[\\s\\S]* from round_option[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member opens the restaurant details of a round",
+                        "index": 27
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select oh1_0\\.[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member opens the restaurant details",
+                        "index": 28
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select m1_0\\.restaurant_id,m1_0\\.position[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member opens the restaurant details",
+                        "index": 29
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select [\\s\\S]* from restaurant [\\s\\S]*$/",
+                      "result": {
+                        "text": "A member opens a group's restaurants, or the owner starts a round",
+                        "index": 30
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select [\\s\\S]* from app_user [\\s\\S]*$/",
+                      "result": {
+                        "text": "Login, and wherever an account is needed",
+                        "index": 31
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select [\\s\\S]* from photo [\\s\\S]*$/",
+                      "result": {
+                        "text": "A member opens the photos",
+                        "index": 32
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*select [\\s\\S]* from lunch_round [\\s\\S]*$/",
+                      "result": {
+                        "text": "The owner starts a round (only one per day)",
+                        "index": 33
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into app_user [\\s\\S]*$/",
+                      "result": {
+                        "text": "Someone signs up",
+                        "index": 34
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into lunch_group [\\s\\S]*$/",
+                      "result": {
+                        "text": "A user creates a group",
+                        "index": 35
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into membership [\\s\\S]*$/",
+                      "result": {
+                        "text": "A user creates a group",
+                        "index": 36
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into restaurant [\\s\\S]*$/",
+                      "result": {
+                        "text": "Someone adds a restaurant",
+                        "index": 37
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into lunch_round [\\s\\S]*$/",
+                      "result": {
+                        "text": "The owner starts a round",
+                        "index": 38
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into round_option [\\s\\S]*$/",
+                      "result": {
+                        "text": "The owner starts a round",
+                        "index": 39
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*insert into photo [\\s\\S]*$/",
+                      "result": {
+                        "text": "A member uploads a photo",
+                        "index": 40
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*update restaurant [\\s\\S]*$/",
+                      "result": {
+                        "text": "Someone edits a group's restaurants",
+                        "index": 41
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SET LOCAL statement_timeout[\\s\\S]*$/",
+                      "result": {
+                        "text": "A member opens the restaurant details",
+                        "index": 42
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SET application_name[\\s\\S]*$/",
+                      "result": {
+                        "text": "A program opens a database connection",
+                        "index": 43
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*(?:BEGIN|COMMIT|ROLLBACK)[\\s\\S]*$/",
+                      "result": {
+                        "text": "Around queries that belong together",
+                        "index": 44
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*(?:ANALYZE|VACUUM)[\\s\\S]*$/",
+                      "result": {
+                        "text": "Maintenance, or after loading test data",
+                        "index": 45
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*(?:CREATE|ALTER|DROP|create|alter|drop) [\\s\\S]*$/",
+                      "result": {
+                        "text": "The app or database starts for the first time",
+                        "index": 46
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*(?:INSERT INTO (?:app_user|lunch_group|lunch_round|restaurant|menu_item|opening_hours|round_option|vote|membership) \\([^)]*\\)\\s+SELECT|TRUNCATE|UPDATE lunch_round r SET)[\\s\\S]*$/",
+                      "result": {
+                        "text": "Before a load test",
+                        "index": 47
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+current_database\\(\\) datname,[\\s\\S]*seq_scan[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 48
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+current_database\\(\\) datname,[\\s\\S]*heap_blks_read[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 49
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT name, setting[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 50
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT pg_database_size[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 51
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+pg_get_userbyid[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 52
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+pg_database\\.datname as datname,\\s+tmp\\.mode[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 53
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+pg_database\\.datname,\\s+tmp\\.state[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 54
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT datid,datname,numbackends[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 55
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+COUNT\\(\\*\\) AS segments[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 56
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+COUNT\\(\\*\\) as transactions[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 57
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+(?:application_name,\\s+client_addr|slot_name)[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 58
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT \\* FROM pg_stat_database_conflicts[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 59
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+archived_count[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 60
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT\\s+d\\.datname,\\s+COALESCE[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 61
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT pg_roles\\.rolname[\\s\\S]*$/",
+                      "result": {
+                        "text": "Every 15 seconds, for these dashboards",
+                        "index": 62
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^\\s*SELECT (?:version\\(\\)|current_database\\(\\), to_regproc)[\\s\\S]*$/",
+                      "result": {
+                        "text": "The metrics exporter connects",
+                        "index": 63
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "/^[\\s\\S]*$/",
+                      "result": {
+                        "text": "-",
+                        "index": 64
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Query"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 250
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/Calls|Rows/"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Total time",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "queryid": true
+            },
+            "indexByName": {
+              "about": 0,
+              "when": 1,
+              "Value #A": 2,
+              "Value #B": 3,
+              "Value #C": 4,
+              "Value #D": 5,
+              "query": 6
+            },
+            "renameByName": {
+              "about": "What it does",
+              "Value #A": "Total time",
+              "Value #B": "Average",
+              "Value #C": "Calls",
+              "Value #D": "Rows",
+              "query": "Query",
+              "when": "When it runs"
+            }
+          }
+        }
+      ],
+      "targets": [
+        {
+          "expr": "label_replace(label_replace((sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) and on (queryid) topk(15, (sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) > 0) and on (queryid) last_over_time(pg_stat_statements_query_id{job=\"postgres\", query=~\"$not_app\"}[$__range]))) * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id{job=\"postgres\"}), \"about\", \"$1\", \"query\", \"(.*)\"), \"when\", \"$1\", \"query\", \"(.*)\")",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "legendFormat": "",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "expr": "(sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) / (sum by (queryid) (increase(pg_stat_statements_calls_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) > 0) and on (queryid) topk(15, (sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) > 0) and on (queryid) last_over_time(pg_stat_statements_query_id{job=\"postgres\", query=~\"$not_app\"}[$__range]))) * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id{job=\"postgres\"})",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "legendFormat": "",
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "expr": "(sum by (queryid) (increase(pg_stat_statements_calls_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) and on (queryid) topk(15, (sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) > 0) and on (queryid) last_over_time(pg_stat_statements_query_id{job=\"postgres\", query=~\"$not_app\"}[$__range]))) * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id{job=\"postgres\"})",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "legendFormat": "",
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "expr": "(sum by (queryid) (increase(pg_stat_statements_rows_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) and on (queryid) topk(15, (sum by (queryid) (increase(pg_stat_statements_seconds_total{job=\"postgres\", datname!~\"template.*|postgres\"}[$__range])) > 0) and on (queryid) last_over_time(pg_stat_statements_query_id{job=\"postgres\", query=~\"$not_app\"}[$__range]))) * on (queryid) group_left (query) max by (queryid, query) (pg_stat_statements_query_id{job=\"postgres\"})",
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "legendFormat": "",
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 69,
+        "w": 24,
+        "h": 10
+      },
+      "id": 29
     },
     {
       "type": "row",
@@ -1752,7 +5106,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 69,
+        "y": 79,
         "w": 24,
         "h": 1
       },
@@ -1807,7 +5161,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 70,
+        "y": 80,
         "w": 12,
         "h": 8
       },
@@ -1862,7 +5216,7 @@
       ],
       "gridPos": {
         "x": 12,
-        "y": 70,
+        "y": 80,
         "w": 12,
         "h": 8
       },
@@ -1918,7 +5272,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 78,
+        "y": 88,
         "w": 12,
         "h": 8
       },
@@ -1989,7 +5343,7 @@
       ],
       "gridPos": {
         "x": 12,
-        "y": 78,
+        "y": 88,
         "w": 12,
         "h": 8
       },

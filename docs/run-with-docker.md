@@ -23,9 +23,40 @@ docker compose --profile full down           # stop; the data stays
 
 This setup is for your own machine. Its passwords are in `compose.yaml`.
 
+## Apply a change in `.env`
+
+Docker Compose reads `.env`, not `.env.sample`. If you have no `.env` yet, copy the sample once: `cp .env.sample .env`.
+
+After changing an `APP_*` value, replace only the app. The databases, the website and Grafana keep running:
+
+```bash
+docker compose up -d app
+```
+
+The API is unavailable until the app has started again. It is ready when <http://localhost:8080/actuator/health/readiness> shows `UP`.
+
+Check the limits that the running container has:
+
+```bash
+docker stats --no-stream food-app-app-1
+docker inspect food-app-app-1 --format "cpus={{.HostConfig.NanoCpus}} memory={{.HostConfig.Memory}}"
+```
+
+`cpus` is in billionths of a CPU, so `700000000` is 0.7. `memory` is in bytes.
+
+| You changed | Run |
+|---|---|
+| An `APP_*` value or `SPRING_BOOT_PORT` | `docker compose up -d app` |
+| Another port, or several things | `docker compose --profile full up -d --wait`, which replaces only what changed |
+| Java code | `docker compose up -d --build app` |
+| Frontend code, or `FRONTEND_DIR` | `docker compose --profile full up -d --build --wait` |
+
+- `docker compose restart app` does **not** apply a change in `.env`: it restarts the old container with its old values.
+- `docker compose down` is not needed.
+
 ## Tune the app
 
-Set these in `.env`, then run the command above again. It replaces only what changed.
+Set these in `.env`, then [apply the change](#apply-a-change-in-env).
 
 | Variable | Default | Meaning |
 |---|---|---|

@@ -135,7 +135,12 @@ PostgreSQL normally keeps 3 connections back for superusers. That doesn't help h
 | *What active connections wait for* | Empty | **Lock**: another transaction is in the way. **IO**: the disk |
 | *Read from memory* | Above 99% | More memory, or an index |
 | *Rows read and rows needed* | Close together | PostgreSQL reads far more than it needs: an index is missing |
-| *Most expensive queries* | | Start at the top. It sorts by total time, so a 2 ms query that runs 1,000 times a second is above a 1 s query that runs once a minute |
+| *Most expensive app queries* | | Start at the top. It sorts by total time, so a 2 ms query that runs 1,000 times a second is above a 1 s query that runs once a minute |
+| *How busy each app query keeps the database* | A few percent | Calls per second × average time. 100% is one connection that runs only this query. If it rises, compare *Calls* and *Average* in the table: more calls means more traffic, a higher average means the query got slower |
+
+Queries that the app does not send, such as the ones that collect these numbers, are in their own table, *Other queries*.
+
+*What it does* and *When it runs* come from a list in `postgres.json`, which recognizes a query by how it starts. For a new query, add it to the value mappings of both columns and to the graph's *Rename fields by regex*. Until then the table says "(no description yet)" and the graph shows the SQL.
 
 ### Redis
 
@@ -234,14 +239,14 @@ docker compose exec postgres psql -U user -d food_app -c "BEGIN" -c "LOCK TABLE 
 |---|---|
 | Delete a pod: `kubectl -n food-app delete pod <name>` | *Servers sending metrics*. Do requests fail in the meantime? |
 | Send more and more requests with [k6](https://k6.io) | What runs out first: CPU, threads or the pool? |
-| Drop an index in a test database | *Rows read by scanning whole tables*, *Most expensive queries* |
+| Drop an index in a test database | *Rows read by scanning whole tables*, *Most expensive app queries* |
 
 ## From a symptom to a decision
 
 | You see | Look at | Then consider |
 |---|---|---|
 | p99 high, threads waiting for a connection, database CPU **low** | *What active connections wait for*, *Holding a connection* | Shorter transactions, fewer locks |
-| p99 high, database CPU **at its limit** | *Most expensive queries* | An index first, then a cache, read replicas or a larger machine |
+| p99 high, database CPU **at its limit** | *Most expensive app queries* | An index first, then a cache, read replicas or a larger machine |
 | CPU of the app at its limit, database calm | *CPU*, *Pod: CPU* | More servers. Check the connections first |
 | *Requests waiting for a thread* above 0 | What the busy threads wait for | Fix that. More threads help only if they wait for something with room to spare |
 | Connections close to `max_connections` | Servers × pool size | Smaller pools or PgBouncer |

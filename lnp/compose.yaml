@@ -1,0 +1,43 @@
+# Added on top of ../compose.yaml by lnp.py, as the separate project "food-app-lnp".
+# It has its own containers, volumes and ports, so load tests never touch the dev database.
+# Paths are relative to the repository root.
+services:
+  app:
+    # Its own tag, so that building it does not replace the image of the dev stack
+    image: food-app:lnp
+    environment:
+      TRACING_SAMPLING: ${TRACING_SAMPLING:-0.1}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://${DB_HOST:-postgres}:5432/food_app
+      SPRING_DATASOURCE_TYPE: ${DB_POOL:-com.zaxxer.hikari.HikariDataSource}
+      SPRING_THREADS_VIRTUAL_ENABLED: ${VIRTUAL_THREADS:-false}
+  postgres:
+    # As in ../compose.yaml, plus the limit of connections
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "track_io_timing=on", "-c", "max_connections=${DB_MAX_CONNECTIONS:-100}"]
+    deploy:
+      resources:
+        limits:
+          cpus: "${DB_CPUS:-1}"
+  # Stands between the app and PostgreSQL, to make the database slow on purpose (DB_LATENCY_MS)
+  db-proxy:
+    build: ./lnp/toxiproxy
+    image: food-app-lnp-toxiproxy:local
+    profiles: ["db-proxy"]
+  # The load generator. Runs in the same Docker network, so it calls http://app:8080 directly.
+  jmeter:
+    build: ./lnp/jmeter
+    image: food-app-lnp-jmeter:local
+    profiles: ["jmeter"]
+    environment:
+      HEAP: ${JMETER_HEAP:--Xms1g -Xmx1g}
+    deploy:
+      resources:
+        limits:
+          cpus: "${JMETER_CPUS:-2}"
+    # In the capacity test every request opens a new connection. With the default settings
+    # the container would run out of local ports at about 470 requests per second.
+    sysctls:
+      net.ipv4.ip_local_port_range: "1024 65535"
+      net.ipv4.tcp_tw_reuse: "1"
+    volumes:
+      - ./lnp/jmeter:/plans:ro
+      - ./lnp/results:/results
