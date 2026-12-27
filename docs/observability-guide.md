@@ -31,6 +31,8 @@ docker compose --profile observability up -d
 
 Start the app with `OTLP_ENABLED=true` in `.env`, then open <http://localhost:3000>. No login is needed. CPU and memory of the pods are missing here, because they come from Kubernetes.
 
+To run the app in Docker too, with limits you can change, see [Run everything with Docker](run-with-docker.md).
+
 ### Find your way
 
 Grafana starts on **Home**: eight numbers and the state of all alerts. Click a number to open the dashboard behind it. Every dashboard has the same links at the top, and they keep the time range. Point at the **i** next to a panel's title to read what it means.
