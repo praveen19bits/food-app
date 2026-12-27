@@ -26,6 +26,7 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.web.filter.ServerHttpObservationFilter;
 
 /**
  * Secures the API: password hashing, session logins, CSRF protection, access rules and
@@ -112,6 +113,10 @@ public class SecurityConfig {
                 // The CSRF check stays on, so another site can't log a user out. A session
                 // that has already ended gets the same 204: the user is logged out either way.
                 .logout(logout -> logout.logoutUrl("/api/auth/logout")
+                        // No controller handles it, so the metrics need to be told the route (UC-045).
+                        .addLogoutHandler((request, response, authentication) -> ServerHttpObservationFilter
+                                .findObservationContext(request)
+                                .ifPresent(observed -> observed.setPathPattern("/api/auth/logout")))
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(
                         (request, response, authException) -> response.sendError(401, "Unauthorized")));

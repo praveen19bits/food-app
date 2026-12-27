@@ -26,17 +26,19 @@ PHOTO_STORAGE_PORT = 18333
 # ---------- one change at a time ----------
 # Without a pool, every query opens a connection of its own and closes it again.
 
-[steps.1-threads-5-no-pool]
-APP_TOMCAT_THREADS = 5
+[steps.1-threads-10-no-pool]
+APP_TOMCAT_THREADS = 10
 DB_POOL = "org.springframework.jdbc.datasource.SimpleDriverDataSource"
 
-[steps.2-threads-50-no-pool]
-APP_TOMCAT_THREADS = 50
-DB_POOL = "org.springframework.jdbc.datasource.SimpleDriverDataSource"
+[steps.2-threads-10-pool-1]
+APP_TOMCAT_THREADS = 10
+APP_DB_POOL_SIZE = 5
+APP_CPUS = 0.5
+APP_MEMORY = "500m"
 
 [steps.3-threads-50-pool-2]
 APP_TOMCAT_THREADS = 50
-APP_DB_POOL_SIZE = 2
+APP_DB_POOL_SIZE = 5
 
 [steps.4-threads-50-pool-10]
 APP_TOMCAT_THREADS = 50
@@ -79,12 +81,12 @@ seconds = 60
 polls_per_vote = 10
 poll_interval_ms = 1000
 
-[capacity]
-start_rps = 50
-step_rps = 50
-max_rps = 800
-step_seconds = 30
-users = 200
+[capacity]                    # a fixed rate of requests, raised step by step until a limit is crossed
+start_rps = 20
+step_rps = 20
+max_rps = 400
+step_seconds = 45
+users = 100 
 
 [capacity.mix]
 results = 80

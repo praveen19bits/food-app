@@ -100,7 +100,18 @@ flowchart LR
 
 **Waiting is the number to watch.** "10 of 10 active" may be a well-used pool. "10 of 10 active and 20 waiting" is a bottleneck.
 
-The first queue is easy to miss. The app starts timing a request when a thread takes it, so the wait before that is not part of its latency. In a test with only 5 threads and 20 requests that got stuck, the dashboard showed 5 busy threads and **15 waiting**. All 20 users waited 38 seconds, but for the 15 the app had measured only the last part.
+The first queue is easy to miss. *Processing time* starts when a thread takes the request, so the wait before that is missing. In a test with only 5 threads and 20 requests that got stuck, the dashboard showed 5 busy threads and **15 waiting**. All 20 users waited 38 seconds, but for the 15 the app had measured only the last part.
+
+*Total time*, next to it on **Food app**, includes the wait:
+
+| Panel | Measures | Compare it with |
+|---|---|---|
+| *Processing time* | The app's own work, including its queries | The trace of a request |
+| *Total time* | The wait for a thread plus the processing | What users see, and the response times of JMeter |
+
+If the two are equal, nobody waits for a thread. If only *Total time* rises, requests are queueing.
+
+*Total time* still comes out a little below JMeter, which also measures the network and the connection. The graph shows about the last minute, while the load test's table covers a whole step, so a short burst can differ too.
 
 ### How large should the pool be?
 
@@ -148,7 +159,7 @@ Redis holds the login sessions. It has 128 MB, and is set to refuse writes rathe
 
 ## Follow one slow request
 
-1. On **Food app**, look at *Latency*. The dots are single requests. Click one that is high up, then *View trace*.
+1. On **Food app**, look at *Processing time*. The dots are single requests. Click one that is high up, then *View trace*.
 2. The trace shows every step as a bar. This is a normal vote, 5.8 ms in all:
 
    ```text
@@ -258,7 +269,7 @@ Measure before and after every change. If the number that made you change someth
 ## Good to know
 
 - **Alerts** are on Home and under *Alerting*. They reach nobody until you add a contact point, such as email.
-- **Latency has a ceiling on the graph.** Requests longer than 10 seconds are shown as 10 seconds. The trace has the real time.
+- **Times have a ceiling on the graph.** *Processing time* shows requests longer than 10 seconds as 10 seconds, and *Total time* those longer than 30 seconds as 30. The trace has the real processing time.
 - **"Since the beginning" on Business is an estimate** by PostgreSQL. It is cheap, and a little behind. The numbers for the time range are counted by the app and exact, except for the last seconds before a server crashes.
 - **During a lock, sizes and row counts of tables can be missing** on the PostgreSQL dashboard. The exporter gives up on them after half a second, so that the rest still arrives.
 - **Every server needs its own name** (`HOSTNAME`). Two with the same name overwrite each other's numbers. In Kubernetes it is the name of the pod.

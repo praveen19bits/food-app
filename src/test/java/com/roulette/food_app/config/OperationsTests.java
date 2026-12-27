@@ -1,6 +1,7 @@
 package com.roulette.food_app.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,6 +59,17 @@ class OperationsTests extends ApiIT {
         assertThat(meters.find("hikaricp.connections.pending").gauge()).isNotNull();
         assertThat(meters.find("jvm.memory.used").gauge()).isNotNull();
         assertThat(meters.find("process.cpu.usage").gauge()).isNotNull();
+    }
+
+    /** Spring Security answers it before it reaches a controller, which is where routes usually come from. */
+    @Test
+    void logoutIsMeasuredUnderItsRoute() {
+        ok(post(signup("Sam"), null, "/api/auth/logout"));
+
+        // The response can arrive just before the request is measured
+        await().untilAsserted(() -> assertThat(meters.find("http.server.requests")
+                .tags("method", "POST", "uri", "/api/auth/logout", "status", "204")
+                .timer()).isNotNull());
     }
 
     /** They would drown the traces of users, and a server that is starting would count as errors. */

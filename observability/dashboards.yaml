@@ -3,5 +3,8 @@ providers:
   - name: food-app
     folder: Food app
     type: file
+    # More than 10 makes Grafana look at the files itself. Otherwise it waits to be told about a
+    # change, and that does not always get through to a container.
+    updateIntervalSeconds: 15
     options:
       path: /otel-lgtm/food-app

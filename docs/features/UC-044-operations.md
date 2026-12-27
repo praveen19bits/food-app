@@ -71,7 +71,7 @@ sequenceDiagram
     G->>G: evaluate the alerts every 30 seconds
 ```
 
-1. **Spring Boot and Micrometer** measure requests, database queries, Redis commands, the JVM, Tomcat and the connection pool. `RequestQueueMetrics` adds the requests that wait for a thread, which Tomcat doesn't report.
+1. **Spring Boot and Micrometer** measure requests, database queries, Redis commands, the JVM, Tomcat and the connection pool. `RequestQueueMetrics` adds the requests that wait for a thread, which Tomcat doesn't report. `RequestDurationFilter` measures the total time of a request, including that wait; `QueueTimingProtocol` notes when it began.
 2. **`ObservationConfig`** leaves out health checks and background jobs. They would produce nearly all traces and distort the error rate.
 3. **`TraceIdFilter`** adds the trace ID to every response, including those that Spring Security rejects.
 4. **`BusinessMetrics`** counts sign-ups, votes, rounds and payments, but only once their transaction is committed. **`BacklogMetrics`** reports open rounds and waiting notifications, read by a background job.
@@ -84,6 +84,7 @@ sequenceDiagram
 |---|---|---|---|
 | The app sends its data (OTLP) | A server that collects it | Metrics and traces take the same way, and no endpoint has to be opened | A stopped server is noticed only by its silence |
 | Business numbers are counted in the app | Queries on the database for each graph | Costs nothing, and works per minute | Totals since the beginning come from PostgreSQL's estimates |
+| The start of the wait is noted in Tomcat's own queued task | Replace the thread pool with one that measures | Tomcat's thread metrics keep working | Extends internal classes of Tomcat, so check it when Tomcat is upgraded |
 | Exporters for PostgreSQL and Redis | The app measures them | They still report when the app is down | Two more containers |
 | "A server stopped" compares with the last 15 minutes | A fixed number of servers | Works for any number, and doesn't fire during rolling updates | Needs a few minutes of history |
 | Sending is off by default | On | Nothing to receive the data exists on a developer's machine | Has to be turned on per environment |
@@ -103,9 +104,10 @@ sequenceDiagram
 | Use case | Tests |
 |---|---|
 | UC-044 | [OperationsTests](../../src/test/java/com/roulette/food_app/config/OperationsTests.java) `healthIsPublicAndCoversTheDatabaseAndRedis`, `serverThatStopsTakingTrafficReportsItselfNotReady`, `otherOperationalEndpointsAreNotPublic` |
-| UC-045 | `fourGoldenSignalsAreMeasured`, `healthChecksAreNeitherMeasuredNorTraced` |
+| UC-045 | `fourGoldenSignalsAreMeasured`, `logoutIsMeasuredUnderItsRoute`, `healthChecksAreNeitherMeasuredNorTraced` |
 | UC-045, business numbers | [BusinessMetricsTests](../../src/test/java/com/roulette/food_app/service/BusinessMetricsTests.java) |
 | UC-045, waiting requests | [RequestQueueMetricsTests](../../src/test/java/com/roulette/food_app/config/RequestQueueMetricsTests.java) |
+| UC-045, total time | [RequestDurationFilterTests](../../src/test/java/com/roulette/food_app/config/RequestDurationFilterTests.java) |
 | UC-046 | None. Tried by hand: a stopped server was reported in under 2 minutes, a database outage in under 4, a locked table in about 1 |
 | UC-047 | `responseNamesItsTraceAndContinuesTheCallersTrace` |
 
