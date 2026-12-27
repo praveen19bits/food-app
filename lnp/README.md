@@ -107,7 +107,7 @@ An example, from phase 0 with half a CPU:
 | 90 | 90.0 | 9 | 451 | 0 | 85 |
 | 120 | 116.1 | 1307 | 3008 | 1.22 | 104 |
 
-At 90 requests per second all is well. At 120 the CPU is full, so requests wait in line and half of them take over a second. The ceiling is 90, and the CPU is the reason.
+At 90 requests per second all is well. At 120 the CPU is full, so requests wait in line and half of them take over a second. The ceiling is 90, and the CPU is the reason. [CPU limit](../docs/cpu-limit.md) explains why a short CPU makes requests wait.
 
 Before each test the app gets extra CPU for a short **warm-up** that is not measured. Java is slow until it has compiled the code that runs often: without a proper warm-up, the same app already failed at 40.
 

@@ -32,8 +32,8 @@ DB_POOL = "org.springframework.jdbc.datasource.SimpleDriverDataSource"
 
 [steps.2-threads-10-pool-1]
 APP_TOMCAT_THREADS = 10
-APP_DB_POOL_SIZE = 5
-APP_CPUS = 0.5
+APP_DB_POOL_SIZE = 10
+APP_CPUS = 0.7
 APP_MEMORY = "500m"
 
 [steps.3-threads-50-pool-2]

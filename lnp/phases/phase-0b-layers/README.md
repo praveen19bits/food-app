@@ -53,6 +53,8 @@ In Grafana, <http://localhost:13000>, dashboard *JVM, Tomcat and pool*:
 
 Also look at `postgres_cpu_percent` in the table.
 
+All threads busy does not always mean too few threads. If the app's CPU is near its limit, the CPU is the cause: see [CPU limit](../../../docs/cpu-limit.md), with an example from step 2.
+
 ## The first results
 
 Step 1 failed at 50 requests per second: 65% of the requests timed out. PostgreSQL's CPU was full, while the app used only 29% of its own. The likely reason: every query opened a new connection, for which PostgreSQL has to start a process and check the password. A pool does that once and reuses the connection.
