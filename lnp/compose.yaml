@@ -10,6 +10,11 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://${DB_HOST:-postgres}:5432/food_app
       SPRING_DATASOURCE_TYPE: ${DB_POOL:-com.zaxxer.hikari.HikariDataSource}
       SPRING_THREADS_VIRTUAL_ENABLED: ${VIRTUAL_THREADS:-false}
+  lb:
+    deploy:
+      resources:
+        limits:
+          cpus: "${LB_CPUS:-1}"
   postgres:
     # As in ../compose.yaml, plus the limit of connections
     command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "track_io_timing=on", "-c", "max_connections=${DB_MAX_CONNECTIONS:-100}"]
@@ -22,7 +27,7 @@ services:
     build: ./lnp/toxiproxy
     image: food-app-lnp-toxiproxy:local
     profiles: ["db-proxy"]
-  # The load generator. Runs in the same Docker network, so it calls http://app:8080 directly.
+  # The load generator. Runs in the same Docker network, so it calls http://lb:8080 directly.
   jmeter:
     build: ./lnp/jmeter
     image: food-app-lnp-jmeter:local

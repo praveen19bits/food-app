@@ -13,7 +13,7 @@
       <ConfigTestElement guiclass="HttpDefaultsGui" testclass="ConfigTestElement" testname="Where the app is, and how long to wait">
         <stringProp name="HTTPSampler.connect_timeout">${__P(timeout_ms,10000)}</stringProp>
         <stringProp name="HTTPSampler.response_timeout">${__P(timeout_ms,10000)}</stringProp>
-        <stringProp name="HTTPSampler.domain">${__P(host,app)}</stringProp>
+        <stringProp name="HTTPSampler.domain">${__P(host,lb)}</stringProp>
         <stringProp name="HTTPSampler.port">${__P(port,8080)}</stringProp>
         <stringProp name="HTTPSampler.protocol">http</stringProp>
         <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="User Defined Variables">

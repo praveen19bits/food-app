@@ -1,0 +1,71 @@
+# Phase 1: more servers behind a load balancer. Does twice the servers mean twice the requests?
+# Each server is the one from phase 0b, step 2, which managed about 200 requests per second.
+
+[stack]                       # applied by "up"; a step replaces some of these
+APP_REPLICAS = 2              # app containers behind the load balancer
+APP_CPUS = 1                  # for each of them, like the other APP_ values
+APP_MEMORY = "500m"
+APP_HEAP_PERCENT = 50
+APP_TOMCAT_THREADS = 200
+APP_DB_POOL_SIZE = 10         # 2 servers x 10 = 20 connections to PostgreSQL
+DB_POOL = "com.zaxxer.hikari.HikariDataSource"
+DB_MAX_CONNECTIONS = 100      # shared by all servers
+VIRTUAL_THREADS = false
+LB_CPUS = 1
+DB_CPUS = 1
+DB_HOST = "db-proxy"          # the app reaches PostgreSQL through Toxiproxy
+DB_LATENCY_MS = 5
+JMETER_CPUS = 2
+TRACING_SAMPLING = 0.1
+SPRING_BOOT_PORT = 18080
+GRAFANA_PORT = 13000
+OTLP_PORT = 14318
+POSTGRES_PORT = "127.0.0.1:15432"
+REDIS_SESSIONS_PORT = 16379
+PHOTO_STORAGE_PORT = 18333
+
+# ---------- only the number of servers changes ----------
+
+[steps.1-one-server]          # measured again, because requests now pass the load balancer
+APP_REPLICAS = 1
+
+[steps.2-two-servers]
+APP_REPLICAS = 2
+
+[data]                        # applied by "seed"
+users = 1000
+groups = 100
+restaurants_per_group = 20
+past_rounds_per_group = 5
+password = "lnp-password"
+bcrypt_cost = 10
+
+[warmup]                      # before every test, not measured. The servers share this load
+app_cpus = 2                  # for each server, only during the warm-up
+rps = 100
+seconds = 60
+
+[journey]
+users = 400                   # one server managed 200
+ramp_up_seconds = 100
+seconds = 400
+polls_per_vote = 10
+poll_interval_ms = 1000
+
+[capacity]                    # a fixed rate of requests, raised step by step until a limit is crossed
+start_rps = 100
+step_rps = 50
+max_rps = 600
+step_seconds = 45
+users = 100
+
+[capacity.mix]
+results = 80
+restaurants = 10
+groups = 5
+vote = 5
+
+[limits]
+p99_ms = 1000
+error_percent = 1
+timeout_ms = 10000

@@ -12,7 +12,8 @@ A second copy of the app, made weak on purpose, and a robot that sends it reques
 flowchart LR
     Y[You] -->|"python lnp/lnp.py run ..."| S[lnp.py]
     S -->|starts| J["JMeter<br/>the robot"]
-    J -->|"login, vote, results"| A["App<br/>only half a CPU"]
+    J -->|"login, vote, results"| B["Load balancer<br/>nginx"]
+    B --> A["App<br/>only half a CPU"]
     A --> D[("PostgreSQL and Redis<br/>only test data")]
     A -->|numbers| G["Grafana<br/>shows why it is slow"]
     J -->|response times| R["lnp/results<br/>shows how slow it is"]
@@ -54,7 +55,7 @@ The tests have their own Docker project, `food-app-lnp`, with its own database a
 |---|---|---|
 | [0](phases/phase-0/README.md) | How much can one small server do? | Ready |
 | [0b](phases/phase-0b-layers/README.md) | Which layer inside it is the limit: threads, pool or database? | Draft: the steps still have to be tried out |
-| 1 | More servers and a load balancer | Next |
+| [1](phases/phase-1-scale-out/README.md) | Do two servers behind a load balancer do twice as much? | Ready |
 | 2 to 9 | As in the roadmap | Later |
 
 The loop is the same in every phase:
@@ -96,7 +97,8 @@ Each phase will add such a switch when we get there.
 | `target_rps` | Requests sent per second |
 | `throughput` | Successful responses per second, while the load was on. If it falls below the target, requests are piling up |
 | `p50_ms`, `p95_ms`, `p99_ms` | 50, 95 and 99 of 100 requests were at least this fast |
-| `app_cpu_percent`, `postgres_cpu_percent` | Share of the container's CPU limit |
+| `app_cpu_percent`, `lb_cpu_percent`, `postgres_cpu_percent` | Share of the container's CPU limit. With several servers, the average of them |
+| `app_cpu_each` | The same for each server, if there are several |
 | `jmeter_cpus` | CPUs used by JMeter. Near its limit, `JMETER_CPUS`, the test measures JMeter and not the app |
 
 An example, from phase 0 with half a CPU:
@@ -122,6 +124,7 @@ python lnp/lnp.py run capacity --set capacity.step_rps=50 --label bigger-steps
 ```
 
 - `[stack]` is applied by `up`, so change it there: `python lnp/lnp.py up --set stack.APP_CPUS=2`.
+- `stack.APP_REPLICAS` is the number of servers. Requests always pass the load balancer, even with one.
 - `[data]` is applied by `seed`, which replaces all data.
 - Add `--phase phase-0b-layers` to **every** command of another phase. Without it, phase 0 is used.
 

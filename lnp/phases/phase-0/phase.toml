@@ -2,6 +2,7 @@
 # Every value can be changed for one command:  python lnp/lnp.py run capacity --set capacity.step_rps=50
 
 [stack]                       # applied by "up"
+APP_REPLICAS = 1              # app containers behind the load balancer
 APP_CPUS = 0.5
 APP_MEMORY = "500m"
 APP_TOMCAT_THREADS = 10      # requests handled at the same time

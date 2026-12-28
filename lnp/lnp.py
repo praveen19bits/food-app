@@ -35,7 +35,7 @@ RESULTS = LNP / "results"
 APPLIED = RESULTS / "applied.json"
 PROJECT = "food-app-lnp"
 JMETER = f"{PROJECT}-jmeter"
-SERVICES = ["app", "observability", "postgres-exporter", "redis-sessions-exporter"]
+SERVICES = ["app", "lb", "observability", "postgres-exporter", "redis-sessions-exporter"]
 
 
 # ---------- configuration ----------
@@ -80,12 +80,28 @@ def app_url(config, path):
     return f"http://127.0.0.1:{config['stack']['SPRING_BOOT_PORT']}{path}"
 
 
+def app_containers():
+    """The names of the running app containers, of which there are APP_REPLICAS."""
+    output = subprocess.run(["docker", "ps", "--format", "{{.Names}}",
+                             "--filter", f"label=com.docker.compose.project={PROJECT}",
+                             "--filter", "label=com.docker.compose.service=app"],
+                            check=True, capture_output=True, text=True).stdout
+    return sorted(output.split())
+
+
+def replicas(config):
+    # Runs from before there was a load balancer have no such setting
+    return int(config["stack"].get("APP_REPLICAS", 1))
+
+
 def is_ready(config):
-    try:
-        with urllib.request.urlopen(app_url(config, "/actuator/health/readiness"), timeout=5):
-            return True
-    except OSError:
-        return False
+    """Whether every app container is ready, and not just the one that the load balancer picks."""
+    containers = app_containers()
+    # They have no port on this machine, so the load balancer's container asks them
+    return len(containers) == replicas(config) and all(
+        subprocess.run(["docker", "exec", f"{PROJECT}-lb-1", "wget", "-q", "-T", "5", "-O", "/dev/null",
+                        f"http://{container}:8080/actuator/health/readiness"], capture_output=True).returncode == 0
+        for container in containers)
 
 
 class CpuSampler:
@@ -246,8 +262,14 @@ def measure_cpu(cpu, samples, seconds, limits):
     start = min(int(sample["timeStamp"]) for sample in samples) / 1000
     percents = {}
     for service, limit in limits.items():
-        used = cpu.average(f"{PROJECT}-{service}-1", start, start + seconds)
-        percents[f"{service}_cpu_percent"] = None if math.isnan(used) or not limit else round(100 * used / limit)
+        containers = app_containers() if service == "app" else [f"{PROJECT}-{service}-1"]
+        used = [cpu.average(container, start, start + seconds) for container in containers]
+        each = [None if math.isnan(cpus) or not limit else round(100 * cpus / limit) for cpus in used]
+        known = [percent for percent in each if percent is not None]
+        percents[f"{service}_cpu_percent"] = round(sum(known) / len(known)) if known else None
+        if len(each) > 1:
+            # Very different numbers mean that the load is not spread evenly
+            percents[f"{service}_cpu_each"] = "/".join("?" if percent is None else str(percent) for percent in each)
     used = cpu.average(JMETER, start, start + seconds)
     percents["jmeter_cpus"] = None if math.isnan(used) else round(used, 2)
     return percents
@@ -262,7 +284,7 @@ def warm_up(config, folder):
     settings = config["warmup"]
 
     def set_app_cpus(cpus):
-        subprocess.run(["docker", "update", "--cpus", str(cpus), f"{PROJECT}-app-1"],
+        subprocess.run(["docker", "update", "--cpus", str(cpus), *app_containers()],
                        check=True, stdout=subprocess.DEVNULL)
 
     set_app_cpus(settings["app_cpus"])
@@ -310,7 +332,7 @@ def run_capacity(config, folder, limits):
         print("\nNo limit was crossed. Raise capacity.max_rps to find the ceiling")
     outcome = "too slow already at the first step" if best is None else (
         f"{'at least ' if best is rows[-1] else ''}{best['target_rps']} req/s at p99 {best['p99_ms']} ms")
-    print(f"\n{as_table(rows)}\n\nCeiling: {outcome}, with {limits['app']:g} CPU for the app")
+    print(f"\n{as_table(rows)}\n\nCeiling: {outcome}, with {replicas(config)} x {limits['app']:g} CPU for the app")
     return {"rows": rows, "outcome": outcome}
 
 
@@ -386,7 +408,8 @@ def run(config, args):
     parts = [f"{datetime.now():%Y%m%d-%H%M%S}", args.phase, args.test, step, args.label]
     folder = RESULTS / "-".join(part for part in parts if part)
     folder.mkdir(parents=True)
-    limits = {"app": float(config["stack"]["APP_CPUS"]), "postgres": float(config["stack"]["DB_CPUS"])}
+    limits = {"app": float(config["stack"]["APP_CPUS"]), "lb": float(config["stack"].get("LB_CPUS", 1)),
+              "postgres": float(config["stack"]["DB_CPUS"])}
     warm_up(config, folder)
     summary = (run_journey if args.test == "journey" else run_capacity)(config, folder, limits)
     summary |= {"config": config}
@@ -399,7 +422,7 @@ def results(config, args):
     rows = []
     for file in sorted(RESULTS.glob("*/summary.json")):
         summary = json.loads(file.read_text(encoding="utf-8"))
-        rows.append({"run": file.parent.name, "app_cpus": summary["config"]["stack"]["APP_CPUS"], "outcome": summary["outcome"]})
+        rows.append({"run": file.parent.name, "servers": replicas(summary["config"]), "app_cpus": summary["config"]["stack"]["APP_CPUS"], "outcome": summary["outcome"]})
     print(as_table(rows) if rows else "No runs yet")
 
 

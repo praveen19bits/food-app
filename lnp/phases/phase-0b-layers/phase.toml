@@ -4,6 +4,7 @@
 # network. Otherwise the CPU would be the limit at every step, and the layers would not matter.
 
 [stack]                       # applied by "up"; a step replaces some of these
+APP_REPLICAS = 1              # app containers behind the load balancer
 APP_CPUS = 2
 APP_MEMORY = "1g"
 APP_TOMCAT_THREADS = 200
@@ -31,9 +32,9 @@ APP_TOMCAT_THREADS = 10
 DB_POOL = "org.springframework.jdbc.datasource.SimpleDriverDataSource"
 
 [steps.2-threads-10-pool-1]
-APP_TOMCAT_THREADS = 10
+APP_TOMCAT_THREADS = 200
 APP_DB_POOL_SIZE = 10
-APP_CPUS = 0.7
+APP_CPUS = 1
 APP_MEMORY = "500m"
 
 [steps.3-threads-50-pool-2]
@@ -75,9 +76,9 @@ rps = 40
 seconds = 60
 
 [journey]
-users = 10
-ramp_up_seconds = 10
-seconds = 60
+users = 200
+ramp_up_seconds = 100
+seconds = 400
 polls_per_vote = 10
 poll_interval_ms = 1000
 

@@ -5,6 +5,8 @@
 # "sh mvnw spring-boot:run" does the first one by itself.
 services:
   # ---------- the application, only with the "full" profile ----------
+  # Runs APP_REPLICAS times. The containers share PostgreSQL and Redis, so any of them can answer
+  # any request. They have no port on this machine: requests come in through "lb".
   app:
     build: .
     image: food-app:local
@@ -32,15 +34,32 @@ services:
       SERVER_TOMCAT_THREADS_MAX: ${APP_TOMCAT_THREADS:-200}
       SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: ${APP_DB_POOL_SIZE:-10}
     deploy:
+      replicas: ${APP_REPLICAS:-2}
       resources:
+        # For each container, not for all of them together
         limits:
           cpus: "${APP_CPUS:-2}"
           # Same as in Kubernetes. A photo's preview can take about 200 MB, and two can run at once.
           memory: ${APP_MEMORY:-1g}
-    ports:
-      - "127.0.0.1:${SPRING_BOOT_PORT:-8080}:8080"
     # The JVM exits when it runs out of memory
     restart: on-failure
+  # The load balancer: the API's only address, http://localhost:8080
+  lb:
+    image: nginx:1.30-alpine
+    profiles: ["full"]
+    depends_on:
+      app:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${SPRING_BOOT_PORT:-8080}:8080"
+    volumes:
+      - ./docker/load-balancer.conf:/etc/nginx/nginx.conf:ro
+    # Logs every request, which adds up in a load test
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "2"
   # The website at http://localhost:8081, built from the food-app-frontend repo next to this one
   frontend:
     build: ${FRONTEND_DIR:-../food-app-frontend}
@@ -51,14 +70,16 @@ services:
         condition: service_started
         # Checks its health anew when a changed setting replaces the app
         restart: true
+      lb:
+        condition: service_started
     ports:
       - "127.0.0.1:${FRONTEND_PORT:-8081}:8090"
     volumes:
       - ./docker/gateway.conf:/etc/nginx/conf.d/gateway.conf:ro
     # Also asks the app, whose own image has no shell to run a check with. So "healthy" here
-    # means that the whole application is ready.
+    # means that the website works: at least one app container is ready.
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8090/ && wget -q -O /dev/null http://app:8080/actuator/health/readiness"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8090/ && wget -q -O /dev/null http://lb:8080/actuator/health/readiness"]
       interval: 5s
       timeout: 5s
       retries: 3

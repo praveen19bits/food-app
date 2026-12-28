@@ -1,6 +1,6 @@
 # Run everything with Docker
 
-Starts the whole application: website, app, PostgreSQL, Redis, photo storage and Grafana. You need Docker, and the `food-app-frontend` repo next to this one. Java and Node are not needed.
+Starts the whole application: website, load balancer, two app containers, PostgreSQL, Redis, photo storage and Grafana. You need Docker, and the `food-app-frontend` repo next to this one. Java and Node are not needed.
 
 ```bash
 docker compose --profile full up -d --build --wait
@@ -11,7 +11,7 @@ The first run takes a few minutes, because it downloads and builds the images. T
 | Address | What |
 |---|---|
 | <http://localhost:8081> | The website |
-| <http://localhost:8080> | The API directly |
+| <http://localhost:8080> | The API, through the load balancer |
 | <http://localhost:3000> | Grafana, see the [observability guide](observability-guide.md) |
 
 Stop the app started from the IDE first: both use port 8080, and the same database. To change a port, or the folder of the frontend, see [.env.sample](../.env.sample).
@@ -38,7 +38,7 @@ The API is unavailable until the app has started again. It is ready when <http:/
 Check the limits that the running container has:
 
 ```bash
-docker stats --no-stream food-app-app-1
+docker stats --no-stream food-app-app-1 food-app-app-2
 docker inspect food-app-app-1 --format "cpus={{.HostConfig.NanoCpus}} memory={{.HostConfig.Memory}}"
 ```
 
@@ -46,7 +46,8 @@ docker inspect food-app-app-1 --format "cpus={{.HostConfig.NanoCpus}} memory={{.
 
 | You changed | Run |
 |---|---|
-| An `APP_*` value or `SPRING_BOOT_PORT` | `docker compose up -d app` |
+| An `APP_*` value | `docker compose up -d app` |
+| `SPRING_BOOT_PORT` | `docker compose up -d lb` |
 | Another port, or several things | `docker compose --profile full up -d --wait`, which replaces only what changed |
 | Java code | `docker compose up -d --build app` |
 | Frontend code, or `FRONTEND_DIR` | `docker compose --profile full up -d --build --wait` |
@@ -54,13 +55,36 @@ docker inspect food-app-app-1 --format "cpus={{.HostConfig.NanoCpus}} memory={{.
 - `docker compose restart app` does **not** apply a change in `.env`: it restarts the old container with its old values.
 - `docker compose down` is not needed.
 
+## Run more or fewer app containers
+
+Set `APP_REPLICAS` in `.env`, then run `docker compose up -d app`. The default is 2.
+
+```mermaid
+flowchart LR
+    B[Browser] --> F[Website] --> L["Load balancer<br/>nginx, port 8080"]
+    L --> A1[App 1]
+    L --> A2[App 2]
+    A1 --> D[("PostgreSQL, Redis,<br/>photo storage")]
+    A2 --> D
+```
+
+nginx gives each request to the next container in turn, and notices within seconds when one is added or removed. Its settings are in [load-balancer.conf](../docker/load-balancer.conf). To see which container answered:
+
+```bash
+docker compose logs --tail 20 lb
+```
+
+- `APP_CPUS`, `APP_MEMORY` and `APP_DB_POOL_SIZE` are for **each** container. Two with 1 CPU and a pool of 10 use up to 2 CPUs and 20 connections.
+- `--wait` returns when at least one container is ready. The others may still be starting.
+
 ## Tune the app
 
 Set these in `.env`, then [apply the change](#apply-a-change-in-env).
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `APP_CPUS` | `2` | Most CPUs the app may use. `0.5` is half of one |
+| `APP_REPLICAS` | `2` | Number of app containers |
+| `APP_CPUS` | `2` | Most CPUs each app container may use. `0.5` is half of one |
 | `APP_MEMORY` | `1g` | Memory limit of the container |
 | `APP_HEAP_PERCENT` | `75` | Share of that memory for the Java heap |
 | `APP_TOMCAT_THREADS` | `200` | Requests handled at the same time |
@@ -71,7 +95,7 @@ Change one value at a time, and compare the dashboards before and after:
 
 | You see | Try |
 |---|---|
-| CPU at its limit (*JVM* dashboard, or `docker stats`) | More `APP_CPUS` |
+| CPU at its limit (*JVM* dashboard, or `docker stats`) | More `APP_CPUS`, or more `APP_REPLICAS` |
 | Heap nearly full after garbage collection | More `APP_MEMORY` |
 | The container restarts, with exit code 137 | More `APP_MEMORY`, or a lower `APP_HEAP_PERCENT`: the memory outside the heap didn't fit |
 | Requests wait for a database connection, and PostgreSQL is not busy | A larger `APP_DB_POOL_SIZE`. PostgreSQL allows 100 connections in total |

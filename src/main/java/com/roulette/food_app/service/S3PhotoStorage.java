@@ -15,6 +15,7 @@ import com.roulette.food_app.exception.TemporarilyUnavailableException;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.BucketAlreadyOwnedByYouException;
 import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
 
 /** Stores photos in a bucket of an S3-compatible storage. */
@@ -40,10 +41,18 @@ public class S3PhotoStorage implements PhotoStorage {
         try {
             s3.headBucket(request -> request.bucket(properties.bucket()));
         } catch (NoSuchBucketException e) {
-            s3.createBucket(request -> request.bucket(properties.bucket()));
-            log.info("Created photo bucket {}", properties.bucket());
+            createBucket();
         } catch (SdkException e) {
             log.warn("Photo storage is not available: {}", e.getMessage());
+        }
+    }
+
+    private void createBucket() {
+        try {
+            s3.createBucket(request -> request.bucket(properties.bucket()));
+            log.info("Created photo bucket {}", properties.bucket());
+        } catch (BucketAlreadyOwnedByYouException e) {
+            log.info("Another server has just created photo bucket {}", properties.bucket());
         }
     }
 
